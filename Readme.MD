@@ -1,6 +1,6 @@
 # Messa Hub UI
 
-A single-file Roblox UI library for executor scripts. It was formerly called KawiXD and is based on Airflow UI by joustingmatch.
+A single-file Roblox UI library for executor scripts. It was formerly called KawiXD.
 
 You get a window with sidebar tabs, sub tabs and two-column groupboxes, the usual controls, search, a Home tab, notifications, saved configs, live themes and a draggable Dynamic Island when minimized.
 
@@ -95,7 +95,3 @@ The library fetches icons from [Footagesus/Icons](https://github.com/Footagesus/
 | [`Source.lua`](Source.lua) | The library. This is what your script loads. |
 | [`llms.txt`](llms.txt) | API reference |
 | [`Readme.MD`](Readme.MD) | This guide |
-
-## Credits
-
-Based on Airflow UI by joustingmatch (revision `2cf70e5`).
