@@ -216,8 +216,8 @@ local window = KeyUI.new({
 | Option | Meaning |
 | --- | --- |
 | `Verify(key)` | Required. Return `true` to unlock, or `false, message`. It may yield; it times out after 15 seconds |
-| `OnSuccess(key)` | Runs once after an accepted key. With the feather handover it runs when the fall ends, once the feather has reached the middle of the screen, so building the hub does not disturb the fall; otherwise after the window closes |
-| `Handoff` | Default on: the pigeon drops a feather that lands in the loading screen's logo. `false` turns it off. Turn it off when `OnSuccess` does not open a Feather Hub window, or the feather hovers for 12 seconds after the fall ends |
+| `OnSuccess(key)` | Runs once after an accepted key. With the feather handover it runs just after the feather has landed in the hexagon that the key window shows itself, so building the hub does not disturb the flight; otherwise after the window closes |
+| `Handoff` | Default on: the pigeon drops a feather that flies into the logo's hexagon, and the loading screen takes the logo over. `false` turns it off. Turn it off when `OnSuccess` does not open a Feather Hub window, or the logo waits 12 seconds for a loading screen before it fades out |
 | `GetKeyLink`, `DiscordLink`, `PremiumLink` | Copied to the clipboard. Leave one out to hide its button |
 | `SupportedGames` | List of names |
 | `Title`, `GameName` | Default `Feather Hub` and the current game's name |

@@ -6,9 +6,9 @@
 --     OnSuccess = function(key) end,
 -- })
 --
--- On its way out the pigeon drops a feather for the loading screen to catch.
--- OnSuccess runs once the feather has floated down, so a script that is slow to
--- start can't make it stutter. Handoff = false turns this off.
+-- On its way out the pigeon drops a feather, which lands in the loading screen's
+-- hexagon. OnSuccess runs right after that, so a script that is slow to start can't
+-- make the landing stutter. Handoff = false turns this off.
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -42,18 +42,34 @@ local COLORS = {
     Bad = Color3.fromRGB(255, 122, 138),
     Gold = Color3.fromRGB(240, 196, 110),
 }
-local ART_URL = "https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/6e7bc459c570c73759026219ba032a2c71716ee6/assets/"
-local REMOTE = { Fall1 = "feather-fall-1.png", Fall2 = "feather-fall-2.png" }
+local ART_URL = "https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/aad0292cd6617e91dbbc37a0c5010d7820465a4d/assets/"
+local REMOTE = {
+    Fall1 = "feather-fall-1.png",
+    Fall2 = "feather-fall-2.png",
+    Loader = "loader.png",
+    Glow = "loader-glow.png",
+    Connect = "connect.png",
+}
 local WIDTH, HEIGHT = 760, 352
 -- pigeon-fly.png: cells 1-12 are one wing beat, 13-16 open into a glide.
 -- pigeon-roll.png: 16 cells of a barrel roll that starts and ends on beat cell 4.
 local SHEET_COLUMNS, SHEET_CELL, FLAP_FRAMES = 4, 256, 12
 local VERIFY_TIMEOUT, PRELOAD_TIME = 15, 1.5
+-- The logo is the loading screen's own: 512 cells, the empty hexagon first in
+-- loader.png and its ring of light first in loader-glow.png. LOGO_SIZE and
+-- LOGO_RISE (above the middle) are where that screen puts it.
+local LOGO_CELL, LOGO_SIZE, LOGO_RISE = 512, 170, 23
 -- feather-fall-1.png and -2.png: 32 cells of one turn about the shaft, 16 on each.
--- Cell 0 is the unlit feather in the loading screen's logo: a square of 400 around
+-- Cell 0 is the unlit feather as it rests in the logo: a square of 400 around
 -- (208, 228) of the logo's 512.
 local FALL_CELLS, SHEET_CELLS = 32, 16
-local FALL_TIME, SETTLE_TIME, UNCLAIMED_TIME = 2.4, 0.6, 12
+local REST_X, REST_Y, REST_SIZE = (208 - 256) / 512, (228 - 256) / 512, 400 / 512
+-- connect.png: 16 cells played once from contact, 1.5 times the logo's size.
+local CONNECT_CELLS, CONNECT_SCALE = 16, 1.5
+local FALL_TIME, CONNECT_TIME, UNCLAIMED_TIME = 2.2, 0.6, 12
+-- How fast the feather still is at contact; 1 would be its average speed.
+local LAND_SPEED = 0.5
+local BREATH_TIME, BREATH_GLOW = 2.4, 0.35
 
 local function create(class, props, children)
     local object = Instance.new(class)
@@ -184,6 +200,11 @@ end
 local function smoother(from, to, x)
     local t = clamp01((x - from) / (to - from))
     return clamp01(t * t * t * (t * (t * 6 - 15) + 10))
+end
+
+-- A knock at time 0: swings from -1 to 1 that die out within CONNECT_TIME.
+local function ring(time, period)
+    return math.sin(math.max(time, 0) / period * math.pi * 2) * (1 - smoother(0.05, CONNECT_TIME, time))
 end
 
 local function easeOutBack(t)
@@ -365,33 +386,52 @@ function Animator:Stop()
     end
 end
 
--- The feather the pigeon loses. It falls to the middle of the screen and hovers
--- there until the loading screen claims it through env.FeatherHandoff, then it
--- settles into the logo. It has its own gui, so it outlives the key window.
--- onFallen runs once: when the fall is over, or as soon as it is cut short.
-local function dropFeather(host, pictures, x, y, pushX, pushY, unit, onFallen)
+-- The feather the pigeon loses, and the loading screen's logo for it to land in.
+-- The empty hexagon appears while it falls; it lands straight in its place there and
+-- the ring lights up. The logo then waits for the loading screen to claim it through
+-- env.FeatherHandoff. It has its own gui, so it outlives the key window.
+-- art.Glow and art.Connect may be missing; the landing just shows less light then.
+-- onFallen runs once: when the landing is over, or as soon as it is cut short.
+local function dropFeather(host, art, x, y, pushX, pushY, unit, onFallen)
     local env = getgenv and getgenv() or _G
     if env.FeatherHandoffStop then
         pcall(env.FeatherHandoffStop)
     end
 
-    local gui = create("ScreenGui", { Name = "FeatherHandoff", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 1001 })
-    local feather = create("Frame", { Name = "Feather", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Parent = gui })
+    local gui = create("ScreenGui", { Name = "FeatherHandoff", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 1001, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+    local logo = create("Frame", { Name = "Logo", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Parent = gui })
+    local function picture(name, image, cell, zIndex, parent)
+        return create("ImageLabel", { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = image, ImageRectSize = Vector2.new(cell, cell), ImageTransparency = 1, ZIndex = zIndex, Parent = parent })
+    end
+    local hexagon = picture("Hexagon", art.Loader, LOGO_CELL, 1, logo)
+    local sparks = {}
+    if art.Connect then
+        for layer = 1, 2 do
+            sparks[layer] = picture("Connect" .. layer, art.Connect, SHEET_CELL, 2, logo)
+            sparks[layer].Size = UDim2.fromScale(CONNECT_SCALE, CONNECT_SCALE)
+        end
+    end
+    local glow, glowSpin
+    if art.Glow then
+        glow = picture("Glow", art.Glow, LOGO_CELL, 3, logo)
+        glowSpin = create("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.35, 0.55), NumberSequenceKeypoint.new(1, 0.92) }), Parent = glow })
+    end
+    local feather = create("Frame", { Name = "Feather", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, ZIndex = 4, Parent = logo })
     -- Two layers fade one cell into the next. Each has a label for both sheets,
     -- because giving a label another picture would make it blink.
     local layers = {}
     for layer = 1, 2 do
         layers[layer] = {}
-        for sheet, picture in ipairs(pictures) do
-            layers[layer][sheet] = create("ImageLabel", { Name = "Layer" .. layer, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = picture, ImageRectSize = Vector2.new(SHEET_CELL, SHEET_CELL), ImageTransparency = 1, ZIndex = layer, Parent = feather })
+        for sheet, image in ipairs({ art.Fall1, art.Fall2 }) do
+            layers[layer][sheet] = picture("Layer" .. layer, image, SHEET_CELL, layer, feather)
         end
     end
-    local handoff = {}
+    local handoff = { Logo = true }
     local connection
     local clock, over, fallen = 0, false, false
-    local getTarget, onLanded, settleAt, landed
+    local getTarget, onLanded, takeAt, takeTime, landed
     local fadeAt, fadeTime
-    local restX, restY, restSize
+    local goalX, goalY, goalSize
 
     local function release()
         if env.FeatherHandoff == handoff then
@@ -452,7 +492,6 @@ local function dropFeather(host, pictures, x, y, pushX, pushY, unit, onFallen)
             return false
         end
         getTarget, onLanded = target, callback
-        settleAt = math.max(clock, FALL_TIME)
         release()
         return true
     end
@@ -461,21 +500,21 @@ local function dropFeather(host, pictures, x, y, pushX, pushY, unit, onFallen)
         local ran, centre, size = pcall(getTarget)
         if ran and typeof(centre) == "Vector2" and type(size) == "number" and size > 0 and size < math.huge then
             local origin = gui.AbsolutePosition
-            restX = centre.X - origin.X + (208 - 256) / 512 * size
-            restY = centre.Y - origin.Y + (228 - 256) / 512 * size
-            restSize = size * 400 / 512
+            goalX, goalY, goalSize = centre.X - origin.X, centre.Y - origin.Y, size
         elseif not landed then
             handoff.Cancel()
         end
     end
 
+    local function sheetCell(label, cell)
+        label.ImageRectOffset = Vector2.new(cell % SHEET_COLUMNS, math.floor(cell / SHEET_COLUMNS)) * SHEET_CELL
+    end
     local function showCell(layer, cell, transparency)
         -- The unused picture stays loaded, almost unseen, while the roll needs it.
         local unseen = clock < FALL_TIME and 0.995 or 1
         for sheet, label in ipairs(layers[layer]) do
             if sheet == math.floor(cell / SHEET_CELLS) + 1 then
-                local place = cell % SHEET_CELLS
-                label.ImageRectOffset = Vector2.new((place % SHEET_COLUMNS) * SHEET_CELL, math.floor(place / SHEET_COLUMNS) * SHEET_CELL)
+                sheetCell(label, cell % SHEET_CELLS)
                 label.ImageTransparency = math.min(transparency, unseen)
             else
                 label.ImageTransparency = unseen
@@ -493,50 +532,93 @@ local function dropFeather(host, pictures, x, y, pushX, pushY, unit, onFallen)
             findTarget()
         end
 
-        -- The pigeon's speed tosses it up and wears off. From there it glides to
-        -- the middle, rocking like a pendulum: two swings that build up and die
-        -- out, leaning into each, while it turns once about its shaft.
+        local size = math.min(LOGO_SIZE, math.min(view.X, view.Y) * 0.55)
+        local centreX, centreY = view.X / 2, view.Y / 2 - LOGO_RISE / LOGO_SIZE * size
+        local contact = clock - FALL_TIME
+        local waited = math.max(contact - CONNECT_TIME, 0)
+        local breath = 0.5 - 0.5 * math.cos(waited / BREATH_TIME * math.pi * 2)
+
+        -- Claimed: the logo glides over to the loading screen's while its light goes
+        -- out. With no way to go and no light it is there at once.
+        if getTarget and fallen and contact >= CONNECT_TIME and not takeAt and not fadeAt then
+            local away = math.max(math.abs(goalX - centreX), math.abs(goalY - centreY), math.abs(goalSize - size))
+            takeAt = clock
+            takeTime = math.max(away < 1 and 0 or math.min(away * 0.015, 0.35), breath * 0.15)
+        end
+        local taken = 0
+        if takeAt then
+            taken = takeTime > 0 and smoother(takeAt, takeAt + takeTime, clock) or 1
+            centreX += (goalX - centreX) * taken
+            centreY += (goalY - centreY) * taken
+            size += (goalSize - size) * taken
+        end
+
+        -- The pigeon's speed tosses the feather up and wears off. From there it
+        -- glides into the logo, rocking like a pendulum: two swings that build up and
+        -- die out, leaning into each, while it turns once about its shaft. It doesn't
+        -- brake to a stop at the end, because the hexagon is what stops it.
         local fall = clamp01(clock / FALL_TIME)
-        local way = smoother(0, 1, fall)
+        local way = smoother(0, 1, fall) - LAND_SPEED * fall ^ 3 * (4 - 7 * fall + 3 * fall * fall)
         local angle = fall * math.pi * 4
         local reach = smoother(0, 0.4, fall) * (1 - smoother(0.3, 1, fall))
         local swing = math.sin(angle) * reach
         local carry = (1 - math.exp(-3.5 * clock)) / 3.5
-        local idle = smoother(FALL_TIME * 0.7, FALL_TIME * 1.4, clock)
         local px, py = x + pushX * carry, y + pushY * carry
-        px += (view.X / 2 - px) * way + swing * math.min(115 * unit, view.X * 0.1) + 4 * idle * math.sin(clock * 1.3)
-        py += (view.Y / 2 - py) * way - swing * swing * 40 * unit + 7 * idle * math.sin(clock * 2.1)
-        local size = 75 + 75 * way
-        local turn = 42 * (1 - way) + math.cos(angle) * reach * 22 + 5 * idle * math.sin(clock * 1.3 + 0.8)
+        px += (centreX + REST_X * size - px) * way + swing * math.min(115 * unit, view.X * 0.1)
+        py += (centreY + REST_Y * size - py) * way - swing * swing * 40 * unit
+        local turn = 42 * (1 - way) + math.cos(angle) * reach * 22 - 2.6 * ring(contact, 0.5)
         local roll = 360 * way + swing * 25
-
-        -- Blending from the live pose means it never stops or jumps.
-        local settled = 0
-        if restX then
-            settled = smoother(settleAt, settleAt + SETTLE_TIME, clock)
-            px += (restX - px) * settled
-            py += (restY - py) * settled
-            size += (restSize - size) * settled
-            turn *= 1 - settled
-        end
-
-        feather.Size = UDim2.fromScale(size / view.X, size / view.Y)
-        feather.Position = UDim2.fromScale(px / view.X, py / view.Y)
-        feather.Rotation = turn
+        -- It comes in a little closer to us than the hexagon and is pressed into it.
+        local press = clamp01((fall - 0.82) / 0.18)
+        local lift = smoother(0.4, 0.8, fall) * (1 - press * press)
+        local length = REST_SIZE * (0.56 + 0.44 * smoother(0, 0.85, fall) + 0.1 * lift)
 
         local gone = fadeAt and clamp01((clock - fadeAt) / fadeTime) or 0
-        local opacity = smooth(0, 0.12, clock) * (1 - gone)
+        local strength = 1 - gone
+        local spring = 1 - 0.035 * ring(contact, 0.3)
+        logo.Size = UDim2.fromScale(size * spring / view.X, size * spring / view.Y)
+        logo.Position = UDim2.fromScale(centreX / view.X, centreY / view.Y)
+        -- It fades in where "Access granted" is just fading out.
+        local arrive = smooth(0.4, 0.95, clock)
+        hexagon.Size = UDim2.fromScale(0.88 + 0.12 * arrive, 0.88 + 0.12 * arrive)
+        hexagon.ImageTransparency = 1 - arrive * strength
+
+        feather.Size = UDim2.fromScale(length, length)
+        feather.Position = UDim2.fromScale(0.5 + (px - centreX) / size, 0.5 + (py - centreY) / size)
+        feather.Rotation = turn
+        local opacity = smooth(0, 0.12, clock) * strength
         local cell = math.floor(roll / 360 * FALL_CELLS)
         showCell(1, cell % FALL_CELLS, 1 - opacity)
         showCell(2, (cell + 1) % FALL_CELLS, 1 - opacity * (roll / 360 * FALL_CELLS - cell))
 
-        if settled >= 1 and not landed and not fadeAt then
+        -- Until contact the lights are loaded but almost unseen, like the sheets.
+        local frame = math.max(contact, 0) / CONNECT_TIME * CONNECT_CELLS
+        for layer, label in ipairs(sparks) do
+            local spark = math.floor(frame) + layer - 1
+            local part = layer == 1 and 1 - frame % 1 or frame % 1
+            if contact < 0 then
+                part = 0.005
+            elseif spark >= CONNECT_CELLS then
+                part = 0
+            else
+                sheetCell(label, spark)
+            end
+            label.ImageTransparency = 1 - part * strength
+        end
+        if glow then
+            local flash = contact < 0 and 0.005 or 0.95 * math.sin(math.pi * math.sqrt(clamp01(contact / CONNECT_TIME)))
+            glow.ImageTransparency = 1 - math.max(flash, BREATH_GLOW * breath * (1 - taken)) * strength
+            glowSpin.Rotation = clock * 90 % 360
+        end
+
+        if taken >= 1 and not landed and not fadeAt then
             landed = true
             fadeAt, fadeTime = clock, 0.12
             report(true)
         elseif gone >= 1 then
             finish()
-        elseif fall >= 1 then
+        elseif contact - dt >= CONNECT_TIME then
+            -- A frame late, so what freezes on screen is the logo at rest.
             endFall()
         end
     end
@@ -559,7 +641,7 @@ local function dropFeather(host, pictures, x, y, pushX, pushY, unit, onFallen)
         end
     end)
     -- Loads the script in time even at a very low frame rate.
-    task.delay(FALL_TIME + 5, endFall)
+    task.delay(FALL_TIME + CONNECT_TIME + 5, endFall)
     step(0)
     env.FeatherHandoff = handoff
     env.FeatherHandoffStop = handoff.Cancel
@@ -775,7 +857,7 @@ function KeyUI.new(options)
     -- Set while the intro waits for its pictures; shows the window without it.
     local skipWait
     local burstPool, trail = {}, {}
-    -- Set once both feather-fall sheets are here; without them there is no handoff.
+    -- Set once the feather and the logo are here; without them there is no handoff.
     local fallArt
 
     local function buildStage()
@@ -1471,16 +1553,16 @@ function KeyUI.new(options)
     end
 
     if animate and options.Handoff ~= false and options.OnSuccess then
-        local pictures = { "", "" }
-        for sheet, name in ipairs({ "Fall1", "Fall2" }) do
+        local art = {}
+        for name in pairs(REMOTE) do
             task.spawn(function()
                 local picture = image(name)
                 if picture ~= "" and not self.Destroyed then
-                    -- Loaded but unseen, so the feather shows the moment it drops.
+                    -- Loaded but unseen, so it shows the moment the feather drops.
                     create("ImageLabel", { Name = "FallArt", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, Image = picture, ImageTransparency = 0.995, Parent = gui })
-                    pictures[sheet] = picture
-                    if pictures[1] ~= "" and pictures[2] ~= "" then
-                        fallArt = pictures
+                    art[name] = picture
+                    if art.Fall1 and art.Fall2 and art.Loader then
+                        fallArt = art
                     end
                 end
             end)

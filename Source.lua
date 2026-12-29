@@ -5908,6 +5908,7 @@ local LoaderArt = {
     -- landing once claimed. The hexagon grows from HANDOFF_SCALE while the
     -- feather settles and flashes once it is in; the flying picture is still
     -- told where to be for HANDOFF_TAIL after that, while it fades out.
+    -- A handoff with Logo = true brings the hexagon too: no growing, no flash.
     HANDOFF_ART = 3,
     HANDOFF_LAND = 4,
     HANDOFF_FLASH = 0.45,
@@ -5918,6 +5919,7 @@ local LoaderArt = {
 
 -- The falling feather the key window left behind, or nil. Its Claim(getTarget,
 -- onLanded) flies it to the target and reports once; Cancel() fades it out.
+-- Logo = true: what flies over is the whole logo, hexagon included.
 function LoaderArt.Handoff()
     local ok, handoff = pcall(function()
         local env = getgenv and getgenv() or _G
@@ -6221,7 +6223,11 @@ function Window:_showLoader(opts)
     local handoff = not opts._preview and LoaderArt.Handoff() or nil
     local stage, stageAt, claimedAt, landedAt = handoff and "art" or nil, startedAt, nil, nil
     local swayAt = startedAt
-    if handoff then
+    -- The key window shows the hexagon itself, feather and all, so none of
+    -- ours may show until its picture is in place.
+    local whole = handoff ~= nil and handoff.Logo == true
+    local fadeIn = nil
+    if handoff and not whole then
         hexGroup.Size = UDim2.fromScale(LoaderArt.HANDOFF_SCALE, LoaderArt.HANDOFF_SCALE)
     end
 
@@ -6241,7 +6247,7 @@ function Window:_showLoader(opts)
         -- Cached art is there within a moment, so the stand-in waits briefly
         -- rather than flashing up in front of it.
         local fade = deltaTime / 0.3
-        if artState == "ready" then
+        if artState == "ready" and not (whole and stage) then
             artAlpha = math.min(artAlpha + fade, 1)
             iconAlpha = math.max(iconAlpha - fade, 0)
         elseif not stage and (artState == "none" or time > 0.2) then
@@ -6270,7 +6276,7 @@ function Window:_showLoader(opts)
         if artAlpha > 0 then
             local band = math.min(shown / 0.04, (1 - shown) / 0.08, 1)
             -- The ring's answer to the feather landing: quick to swell, slower to fade.
-            local since = landedAt and math.min((now - landedAt) / LoaderArt.HANDOFF_FLASH, 1)
+            local since = landedAt and not whole and math.min((now - landedAt) / LoaderArt.HANDOFF_FLASH, 1)
             local flash = since and since < 1 and 0.95 * math.sin(math.pi * math.sqrt(since)) or 0
             setStrength(hexGlow, artAlpha * math.max(shown * 0.85, pulse, flash))
             setStrength(featherGlow, featherAlpha * math.max(band, pulse * 0.9))
@@ -6312,8 +6318,10 @@ function Window:_showLoader(opts)
     end
 
     -- Takes over from the flying feather: ours shows at once in the same pose,
-    -- still empty, and loading starts to fill it from 0%. A report that comes after
-    -- the wait is over is ignored.
+    -- still empty, and loading starts to fill it from 0%. With the whole logo,
+    -- the hexagon appears in that same frame and the card stops fading in, so
+    -- nothing looks dimmer than the picture it replaces. A report that comes
+    -- after the wait is over is ignored.
     local function featherLanded(landed)
         if stage ~= "land" or self._destroyed or not loader.Parent then
             return
@@ -6326,12 +6334,20 @@ function Window:_showLoader(opts)
         -- It is ours now: nothing left to call off.
         stage, handoff = nil, nil
         landedAt, featherAlpha = now, 1
+        if whole then
+            artAlpha, iconAlpha = 1, 0
+            if fadeIn then
+                fadeIn:Cancel()
+            end
+            loader.GroupTransparency = 0
+        end
         startLoading(now)
         paint(now, 0)
     end
 
     local function claimFeather(now)
-        stage, stageAt, claimedAt = "land", now, now
+        stage, stageAt = "land", now
+        claimedAt = not whole and now or nil
         local claim = handoff.Claim
         task.spawn(function()
             local ok, taken = pcall(claim, function()
@@ -6355,7 +6371,8 @@ function Window:_showLoader(opts)
             if artState == "none" or artState == "loading" and waited >= LoaderArt.HANDOFF_ART then
                 hexGroup.Size = UDim2.fromScale(1, 1)
                 startLoading(now)
-            elseif artAlpha >= 1 then
+            -- The whole logo is claimed hidden, so there is no fade to wait for.
+            elseif artAlpha >= 1 or whole and artState == "ready" then
                 claimFeather(now)
             end
         elseif waited >= LoaderArt.HANDOFF_LAND then
@@ -6363,7 +6380,8 @@ function Window:_showLoader(opts)
         end
     end
 
-    tween(loader, { GroupTransparency = 0, Position = UDim2.fromScale(0.5, 0.5) }, 0.45, Enum.EasingStyle.Quint)
+    fadeIn = tween(loader, { GroupTransparency = 0 }, 0.45, Enum.EasingStyle.Quint)
+    tween(loader, { Position = UDim2.fromScale(0.5, 0.5) }, 0.45, Enum.EasingStyle.Quint)
     tween(loaderScale, { Scale = 1 }, 0.45, Enum.EasingStyle.Quint)
 
     local lucideReady = false
@@ -6411,6 +6429,13 @@ function Window:_showLoader(opts)
                     image.ImageRectOffset = Vector2.new(cell.X, cell.Y) * LoaderArt.Cell
                     image.ImageRectSize = Vector2.new(LoaderArt.Cell, LoaderArt.Cell)
                     table.insert(list, image)
+                end
+            end
+            -- Still waiting for the whole logo: all but unseen, so the pictures
+            -- are on screen already and the swap can't blink.
+            if whole and stage then
+                for _, image in ipairs({ hexDim, hexLit, featherDim, featherLit }) do
+                    image.ImageTransparency = 0.995
                 end
             end
             -- Fade over once the pictures are decoded, or after a second.

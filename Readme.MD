@@ -89,7 +89,7 @@ If there is no call for 60 seconds the window opens anyway. `Window:PlayLoader()
 
 ## Key window
 
-Load the library inside `OnSuccess` and the two join up: the pigeon flies off with the key and drops a feather, which lands in the loading screen's logo.
+Load the library inside `OnSuccess` and the two join up: the pigeon flies off with the key and drops a feather, which flies straight into the logo's hexagon. The loading screen then takes the logo over.
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/KeyExample.lua"))()
