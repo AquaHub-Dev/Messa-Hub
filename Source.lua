@@ -5905,11 +5905,13 @@ local LoaderArt = {
     MANUAL_IDLE = 60,
     -- A feather flying over from the key window (see LoaderArt.Handoff): how
     -- long the loader waits for its art before calling it off, and for the
-    -- landing once claimed. Then how long its light takes to drain out, and
-    -- the hexagon to grow from HANDOFF_SCALE while the feather settles.
+    -- landing once claimed. The hexagon grows from HANDOFF_SCALE while the
+    -- feather settles and flashes once it is in; the flying picture is still
+    -- told where to be for HANDOFF_TAIL after that, while it fades out.
     HANDOFF_ART = 3,
     HANDOFF_LAND = 4,
-    HANDOFF_DRAIN = 0.45,
+    HANDOFF_FLASH = 0.45,
+    HANDOFF_TAIL = 0.2,
     HANDOFF_POP = 0.6,
     HANDOFF_SCALE = 0.92,
 }
@@ -6214,10 +6216,10 @@ function Window:_showLoader(opts)
     local pulseAt = nil
 
     -- With a feather on its way from the key window, loading waits at 0%:
-    -- "art" until the logo is on screen, "land" until the feather is in it,
-    -- "drain" while its light runs out. nil is plain loading.
+    -- "art" until the logo is on screen, "land" until the feather is in it.
+    -- nil is plain loading.
     local handoff = not opts._preview and LoaderArt.Handoff() or nil
-    local stage, stageAt, claimedAt = handoff and "art" or nil, startedAt, nil
+    local stage, stageAt, claimedAt, landedAt = handoff and "art" or nil, startedAt, nil, nil
     local swayAt = startedAt
     if handoff then
         hexGroup.Size = UDim2.fromScale(LoaderArt.HANDOFF_SCALE, LoaderArt.HANDOFF_SCALE)
@@ -6249,22 +6251,14 @@ function Window:_showLoader(opts)
             featherAlpha = math.min(featherAlpha + fade, artAlpha)
         end
 
-        -- The feather fills with the rest, except while it drains.
-        local light, flash = shown, 0
-        if stage == "drain" then
-            local drained = math.clamp((now - stageAt) / LoaderArt.HANDOFF_DRAIN, 0, 1)
-            light = 1 - drained * drained * (3 - 2 * drained)
-            -- Quick to swell, slower to fade.
-            flash = 0.95 * math.sin(math.pi * math.sqrt(drained))
-        end
-        if light ~= painted and (math.abs(light - painted) >= 0.002 or light >= 1 or light <= 0) then
-            painted = light
+        if shown ~= painted and (math.abs(shown - painted) >= 0.002 or shown >= 1) then
+            painted = shown
             hexFill.Transparency = LoaderArt.Fill(shown, LoaderArt.HEX_FROM, LoaderArt.HEX_TO)
-            featherFill.Transparency = LoaderArt.Fill(light, LoaderArt.FEATHER_FROM, LoaderArt.FEATHER_TO)
+            featherFill.Transparency = LoaderArt.Fill(shown, LoaderArt.FEATHER_FROM, LoaderArt.FEATHER_TO)
             iconFill.Transparency = LoaderArt.Fill(shown, LoaderArt.ICON_FROM, LoaderArt.ICON_TO)
             -- Full, the glow covers the whole feather, for the closing flash.
-            featherBand.Transparency = light >= 1 and LoaderArt.Fill(1, 0, 1)
-                or LoaderArt.Band(light, LoaderArt.FEATHER_FROM, LoaderArt.FEATHER_TO)
+            featherBand.Transparency = shown >= 1 and LoaderArt.Fill(1, 0, 1)
+                or LoaderArt.Band(shown, LoaderArt.FEATHER_FROM, LoaderArt.FEATHER_TO)
         end
 
         setStrength(iconDim, iconAlpha * 0.2)
@@ -6274,7 +6268,10 @@ function Window:_showLoader(opts)
         setStrength(featherDim, featherAlpha)
         setStrength(featherLit, featherAlpha)
         if artAlpha > 0 then
-            local band = math.min(light / 0.04, (1 - light) / 0.08, 1)
+            local band = math.min(shown / 0.04, (1 - shown) / 0.08, 1)
+            -- The ring's answer to the feather landing: quick to swell, slower to fade.
+            local since = landedAt and math.min((now - landedAt) / LoaderArt.HANDOFF_FLASH, 1)
+            local flash = since and since < 1 and 0.95 * math.sin(math.pi * math.sqrt(since)) or 0
             setStrength(hexGlow, artAlpha * math.max(shown * 0.85, pulse, flash))
             setStrength(featherGlow, featherAlpha * math.max(band, pulse * 0.9))
             hexSpin.Rotation = time / LoaderArt.HEX_LAP * 360 % 360
@@ -6301,15 +6298,13 @@ function Window:_showLoader(opts)
 
     -- The wait is over, with or without the feather: loading starts here.
     local function startLoading(now)
-        startedAt = now
-        if stage ~= "drain" then
-            swayAt = now
-        end
+        startedAt, swayAt = now, now
         dropFeather()
     end
 
     local function logoTarget()
-        if not stage or self._destroyed or not loader.Parent then
+        local tail = landedAt and os.clock() - landedAt < LoaderArt.HANDOFF_TAIL
+        if not (stage or tail) or self._destroyed or not loader.Parent then
             return nil
         end
         local size = logo.AbsoluteSize
@@ -6317,19 +6312,22 @@ function Window:_showLoader(opts)
     end
 
     -- Takes over from the flying feather: ours shows at once in the same pose,
-    -- fully lit. A report that comes after the wait is over is ignored.
+    -- still empty, and loading starts to fill it from 0%. A report that comes after
+    -- the wait is over is ignored.
     local function featherLanded(landed)
         if stage ~= "land" or self._destroyed or not loader.Parent then
             return
         end
         local now = os.clock()
-        if landed == true then
-            stage, stageAt, swayAt, handoff = "drain", now, now, nil
-            featherAlpha = 1
-            paint(now, 0)
-        else
+        if landed ~= true then
             startLoading(now)
+            return
         end
+        -- It is ours now: nothing left to call off.
+        stage, handoff = nil, nil
+        landedAt, featherAlpha = now, 1
+        startLoading(now)
+        paint(now, 0)
     end
 
     local function claimFeather(now)
@@ -6360,7 +6358,7 @@ function Window:_showLoader(opts)
             elseif artAlpha >= 1 then
                 claimFeather(now)
             end
-        elseif waited >= (stage == "land" and LoaderArt.HANDOFF_LAND or LoaderArt.HANDOFF_DRAIN) then
+        elseif waited >= LoaderArt.HANDOFF_LAND then
             startLoading(now)
         end
     end

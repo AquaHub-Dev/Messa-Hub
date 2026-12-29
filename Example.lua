@@ -23,7 +23,7 @@ local Window = Library:CreateFeatherHubWindow({
             { Name = "Changelog", Icon = "scroll-text", Entries = {
                 { Title = "Loading screen", Changes = { "See-through, so the game shows behind it", "Power button in the header unloads the hub", "Logo and feather fill up with a percentage", "Scripts can drive the progress themselves", "Replay it from the Test tab" } },
                 { Title = "Look", Changes = { "Falling feathers with depth and wind", "Panels turn to glass so you can see them", "Sidebar has its own colour" } },
-                { Title = "Key window", Changes = { "The pigeon drops a feather into the loading screen (KeyExample.lua)", "New Feather Hub key screen on the Test tab" } },
+                { Title = "Key window", Changes = { "The pigeon drops a feather into the loading screen (KeyExample.lua)", "Smoother fall: the feather arrives uncoloured and the key window stays hidden until the pigeon has flown off", "New Feather Hub key screen on the Test tab" } },
                 { Title = "Configs", Changes = { "ConfigurationSaving.Enabled = false now turns saving off" } },
                 { Title = "Home page", Changes = { "Accurate FPS", "Server buttons ask first", "Greeting by time of day" } },
             } },

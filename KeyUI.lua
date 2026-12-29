@@ -6,14 +6,16 @@
 --     OnSuccess = function(key) end,
 -- })
 --
--- On its way out the pigeon drops a feather for the loading screen to catch, and
--- OnSuccess runs at that moment. Handoff = false turns this off.
+-- On its way out the pigeon drops a feather for the loading screen to catch.
+-- OnSuccess runs once the feather has floated down, so a script that is slow to
+-- start can't make it stutter. Handoff = false turns this off.
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
+local ContentProvider = game:GetService("ContentProvider")
 
 local IMAGES = {
     Feather = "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",
@@ -40,16 +42,18 @@ local COLORS = {
     Bad = Color3.fromRGB(255, 122, 138),
     Gold = Color3.fromRGB(240, 196, 110),
 }
-local ART_URL = "https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/b3e9d8ff925d5f43487e11376f8297d636e2092b/assets/"
-local REMOTE = { Fall = "feather-fall.png" }
+local ART_URL = "https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/6e7bc459c570c73759026219ba032a2c71716ee6/assets/"
+local REMOTE = { Fall1 = "feather-fall-1.png", Fall2 = "feather-fall-2.png" }
 local WIDTH, HEIGHT = 760, 352
 -- pigeon-fly.png: cells 1-12 are one wing beat, 13-16 open into a glide.
 -- pigeon-roll.png: 16 cells of a barrel roll that starts and ends on beat cell 4.
 local SHEET_COLUMNS, SHEET_CELL, FLAP_FRAMES = 4, 256, 12
-local VERIFY_TIMEOUT = 15
--- feather-fall.png: 16 cells of one turn about the shaft. Cell 0 is the feather in
--- the loading screen's logo: a square of 400 around (208, 228) of the logo's 512.
-local FALL_TIME, SETTLE_TIME, UNCLAIMED_TIME = 1.7, 0.6, 12
+local VERIFY_TIMEOUT, PRELOAD_TIME = 15, 1.5
+-- feather-fall-1.png and -2.png: 32 cells of one turn about the shaft, 16 on each.
+-- Cell 0 is the unlit feather in the loading screen's logo: a square of 400 around
+-- (208, 228) of the logo's 512.
+local FALL_CELLS, SHEET_CELLS = 32, 16
+local FALL_TIME, SETTLE_TIME, UNCLAIMED_TIME = 2.4, 0.6, 12
 
 local function create(class, props, children)
     local object = Instance.new(class)
@@ -97,9 +101,13 @@ local function isPng(data)
     return data:sub(2, 4) == "PNG" and data:sub(-8, -5) == "IEND"
 end
 local function image(name)
+    -- File functions can yield, and a second window may ask meanwhile.
+    while assets[name] == false do
+        task.wait()
+    end
     if assets[name] == nil then
-        assets[name] = ""
-        pcall(function()
+        assets[name] = false
+        local ran, asset = pcall(function()
             if not isfolder("FeatherHub") then
                 makefolder("FeatherHub")
             end
@@ -114,8 +122,9 @@ local function image(name)
             else
                 writefile(path, decode(IMAGES[name]))
             end
-            assets[name] = getcustomasset(path)
+            return getcustomasset(path)
         end)
+        assets[name] = ran and asset or ""
     end
     return assets[name]
 end
@@ -169,6 +178,12 @@ end
 local function smooth(from, to, x)
     local t = clamp01((x - from) / (to - from))
     return t * t * (3 - 2 * t)
+end
+
+-- Like smooth, but the acceleration starts and ends at zero too.
+local function smoother(from, to, x)
+    local t = clamp01((x - from) / (to - from))
+    return clamp01(t * t * t * (t * (t * 6 - 15) + 10))
 end
 
 local function easeOutBack(t)
@@ -353,17 +368,27 @@ end
 -- The feather the pigeon loses. It falls to the middle of the screen and hovers
 -- there until the loading screen claims it through env.FeatherHandoff, then it
 -- settles into the logo. It has its own gui, so it outlives the key window.
-local function dropFeather(host, picture, x, y, pushX, pushY, unit)
+-- onFallen runs once: when the fall is over, or as soon as it is cut short.
+local function dropFeather(host, pictures, x, y, pushX, pushY, unit, onFallen)
     local env = getgenv and getgenv() or _G
     if env.FeatherHandoffStop then
         pcall(env.FeatherHandoffStop)
     end
 
     local gui = create("ScreenGui", { Name = "FeatherHandoff", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 1001 })
-    local feather = create("ImageLabel", { Name = "Feather", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Image = picture, ImageRectSize = Vector2.new(SHEET_CELL, SHEET_CELL), ImageTransparency = 1, Parent = gui })
+    local feather = create("Frame", { Name = "Feather", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Parent = gui })
+    -- Two layers fade one cell into the next. Each has a label for both sheets,
+    -- because giving a label another picture would make it blink.
+    local layers = {}
+    for layer = 1, 2 do
+        layers[layer] = {}
+        for sheet, picture in ipairs(pictures) do
+            layers[layer][sheet] = create("ImageLabel", { Name = "Layer" .. layer, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = picture, ImageRectSize = Vector2.new(SHEET_CELL, SHEET_CELL), ImageTransparency = 1, ZIndex = layer, Parent = feather })
+        end
+    end
     local handoff = {}
     local connection
-    local clock, over = 0, false
+    local clock, over, fallen = 0, false, false
     local getTarget, onLanded, settleAt, landed
     local fadeAt, fadeTime
     local restX, restY, restSize
@@ -385,6 +410,18 @@ local function dropFeather(host, picture, x, y, pushX, pushY, unit)
             end)
         end
     end
+    local function endFall()
+        if fallen then
+            return
+        end
+        fallen = true
+        task.spawn(onFallen)
+        task.delay(UNCLAIMED_TIME, function()
+            if not getTarget then
+                handoff.Cancel()
+            end
+        end)
+    end
     local function finish()
         if over then
             return
@@ -399,6 +436,7 @@ local function dropFeather(host, picture, x, y, pushX, pushY, unit)
             env.FeatherHandoffStop = nil
         end
         report(false)
+        endFall()
     end
 
     function handoff.Cancel()
@@ -406,6 +444,7 @@ local function dropFeather(host, picture, x, y, pushX, pushY, unit)
             fadeAt, fadeTime = clock, 0.3
             release()
             report(false)
+            endFall()
         end
     end
     function handoff.Claim(target, callback)
@@ -430,6 +469,20 @@ local function dropFeather(host, picture, x, y, pushX, pushY, unit)
         end
     end
 
+    local function showCell(layer, cell, transparency)
+        -- The unused picture stays loaded, almost unseen, while the roll needs it.
+        local unseen = clock < FALL_TIME and 0.995 or 1
+        for sheet, label in ipairs(layers[layer]) do
+            if sheet == math.floor(cell / SHEET_CELLS) + 1 then
+                local place = cell % SHEET_CELLS
+                label.ImageRectOffset = Vector2.new((place % SHEET_COLUMNS) * SHEET_CELL, math.floor(place / SHEET_COLUMNS) * SHEET_CELL)
+                label.ImageTransparency = math.min(transparency, unseen)
+            else
+                label.ImageTransparency = unseen
+            end
+        end
+    end
+
     local function step(dt)
         clock += dt
         local view = gui.AbsoluteSize
@@ -440,50 +493,51 @@ local function dropFeather(host, picture, x, y, pushX, pushY, unit)
             findTarget()
         end
 
-        -- It leaves with some of the pigeon's speed, hangs for a moment, then
-        -- swings down like a pendulum: leaning into each swing and rolling on
-        -- its shaft with it, after one full turn at the start.
+        -- The pigeon's speed tosses it up and wears off. From there it glides to
+        -- the middle, rocking like a pendulum: two swings that build up and die
+        -- out, leaning into each, while it turns once about its shaft.
         local fall = clamp01(clock / FALL_TIME)
-        local way = smooth(0, 1, fall)
+        local way = smoother(0, 1, fall)
         local angle = fall * math.pi * 4
-        local reach = smooth(0, 0.15, fall) * (1 - smooth(0.1, 1, fall))
+        local reach = smoother(0, 0.4, fall) * (1 - smoother(0.3, 1, fall))
         local swing = math.sin(angle) * reach
-        local carry = (1 - math.exp(-5 * clock)) / 5
-        local idle = smooth(FALL_TIME * 0.8, FALL_TIME * 1.4, clock)
+        local carry = (1 - math.exp(-3.5 * clock)) / 3.5
+        local idle = smoother(FALL_TIME * 0.7, FALL_TIME * 1.4, clock)
         local px, py = x + pushX * carry, y + pushY * carry
-        px += (view.X / 2 - px) * smooth(0, 0.9, fall) + swing * math.min(200 * unit, view.X * 0.14) + 4 * idle * math.sin(clock * 1.3)
-        py += (view.Y / 2 - py) * way - swing * swing * 75 * unit + 7 * idle * math.sin(clock * 2.1)
-        local size = 150 * (0.5 + 0.5 * smooth(0, 0.8, fall))
-        local turn = 42 * (1 - smooth(0.1, 1, fall)) + math.cos(angle) * reach * 40 + 5 * idle * math.sin(clock * 1.3 + 0.8)
-        local roll = 360 * smooth(0, 0.55, fall) + swing * 95
+        px += (view.X / 2 - px) * way + swing * math.min(115 * unit, view.X * 0.1) + 4 * idle * math.sin(clock * 1.3)
+        py += (view.Y / 2 - py) * way - swing * swing * 40 * unit + 7 * idle * math.sin(clock * 2.1)
+        local size = 75 + 75 * way
+        local turn = 42 * (1 - way) + math.cos(angle) * reach * 22 + 5 * idle * math.sin(clock * 1.3 + 0.8)
+        local roll = 360 * way + swing * 25
 
         -- Blending from the live pose means it never stops or jumps.
         local settled = 0
         if restX then
-            settled = smooth(settleAt, settleAt + SETTLE_TIME, clock)
+            settled = smoother(settleAt, settleAt + SETTLE_TIME, clock)
             px += (restX - px) * settled
             py += (restY - py) * settled
             size += (restSize - size) * settled
             turn *= 1 - settled
         end
 
-        local cell = math.floor(roll / 22.5 + 0.5) % 16
-        feather.ImageRectOffset = Vector2.new((cell % SHEET_COLUMNS) * SHEET_CELL, math.floor(cell / SHEET_COLUMNS) * SHEET_CELL)
         feather.Size = UDim2.fromScale(size / view.X, size / view.Y)
         feather.Position = UDim2.fromScale(px / view.X, py / view.Y)
         feather.Rotation = turn
 
+        local gone = fadeAt and clamp01((clock - fadeAt) / fadeTime) or 0
+        local opacity = smooth(0, 0.12, clock) * (1 - gone)
+        local cell = math.floor(roll / 360 * FALL_CELLS)
+        showCell(1, cell % FALL_CELLS, 1 - opacity)
+        showCell(2, (cell + 1) % FALL_CELLS, 1 - opacity * (roll / 360 * FALL_CELLS - cell))
+
         if settled >= 1 and not landed and not fadeAt then
             landed = true
             fadeAt, fadeTime = clock, 0.12
-            feather.ImageTransparency = 0
             report(true)
-            return
-        end
-        local gone = fadeAt and clamp01((clock - fadeAt) / fadeTime) or 0
-        feather.ImageTransparency = 1 - smooth(0, 0.07, fall) * (1 - gone)
-        if gone >= 1 then
+        elseif gone >= 1 then
             finish()
+        elseif fall >= 1 then
+            endFall()
         end
     end
 
@@ -494,7 +548,8 @@ local function dropFeather(host, picture, x, y, pushX, pushY, unit)
         end
         local ran, problem = true, nil
         if gui.Parent then
-            ran, problem = pcall(step, math.min(dt, 0.1))
+            -- After a hitch it goes on from where it was instead of jumping.
+            ran, problem = pcall(step, math.min(dt, 1 / 30))
         end
         if not ran then
             warn("[FeatherHub] feather failed: " .. tostring(problem))
@@ -503,11 +558,8 @@ local function dropFeather(host, picture, x, y, pushX, pushY, unit)
             finish()
         end
     end)
-    task.delay(UNCLAIMED_TIME, function()
-        if not getTarget then
-            handoff.Cancel()
-        end
-    end)
+    -- Loads the script in time even at a very low frame rate.
+    task.delay(FALL_TIME + 5, endFall)
     step(0)
     env.FeatherHandoff = handoff
     env.FeatherHandoffStop = handoff.Cancel
@@ -533,6 +585,10 @@ function KeyUI.new(options)
     env.FeatherKeyUI = self
 
     local function connect(signal, handler)
+        -- Another window can close this one while its pictures are written.
+        if self.Destroyed then
+            return
+        end
         table.insert(self.Connections, signal:Connect(handler))
     end
 
@@ -544,7 +600,8 @@ function KeyUI.new(options)
     host = ok and host or game:GetService("CoreGui")
     gui.Parent = host
 
-    local root = create("Frame", { Name = "Window", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(WIDTH, HEIGHT), BackgroundTransparency = 1, Parent = gui })
+    -- Unseen until the intro fades it in or, without one, until it is complete.
+    local root = create("Frame", { Name = "Window", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(WIDTH, HEIGHT), BackgroundTransparency = 1, Parent = gui })
     local scale = create("UIScale", { Parent = root })
     local animator = Animator.new()
     self.Animator = animator
@@ -715,8 +772,10 @@ function KeyUI.new(options)
     local animate = options.Animations ~= false and image("Pigeon") ~= "" and image("Roll") ~= "" and image("Feather") ~= ""
     local stage, skip, dim, fader, pigeon, roller, hero, caption, keyIcon
     local redeem
+    -- Set while the intro waits for its pictures; shows the window without it.
+    local skipWait
     local burstPool, trail = {}, {}
-    -- Set once feather-fall.png is here; without it there is no handoff.
+    -- Set once both feather-fall sheets are here; without them there is no handoff.
     local fallArt
 
     local function buildStage()
@@ -882,12 +941,11 @@ function KeyUI.new(options)
     -- feather lands as the logo.
     local function playIntro()
         buildStage()
-        root.Visible = false
         logo.ImageTransparency = 1
         local view = gui.AbsoluteSize
         local unit = math.clamp(math.min(view.X / 1280, view.Y / 720), 0.55, 1.15)
         local size = 370 * unit
-        local flyTime, fallTime = 3, 2.2
+        local flyTime = 3
         local flight = planIntro(view, flyTime)
         -- Each roll begins and ends on beat cell 4, and so does every glide.
         local rollAt, rollEnd = flight.Top - 0.34, flight.Top + 0.26
@@ -895,8 +953,10 @@ function KeyUI.new(options)
         local againAt = climbAt + 0.3
         local againEnd = againAt + 0.5
         local dropAt = flight.Top + 0.04
-        local landAt = dropAt + fallTime
-        local showAt, showTime = landAt - 1.5, 1.1
+        -- The window waits until the pigeon is gone and is in place for the landing.
+        local showAt, showTime = flyTime, 1
+        local landAt = showAt + showTime
+        local fallTime = landAt - dropAt
         local appearing, shown = false, false
 
         local function sizeAt(time)
@@ -928,6 +988,13 @@ function KeyUI.new(options)
         end
         local dropX, dropY = flight.At(dropAt)
         dropX, dropY = dropX - 20 * unit, dropY + 20 * unit
+
+        local function sink(ease)
+            pop = 0.96 + 0.04 * ease
+            applyScale()
+            root.Position = UDim2.new(0.5, 0, 0.5, -34 * unit * (1 - ease))
+        end
+        sink(0)
 
         local function settle()
             shown = true
@@ -980,9 +1047,7 @@ function KeyUI.new(options)
                     animator:Run("ambient", ambient)
                 end
                 fader.GroupTransparency = 1 - smooth(0, 0.9, t)
-                pop = 0.96 + 0.04 * ease
-                applyScale()
-                root.Position = UDim2.new(0.5, 0, 0.5, -34 * unit * (1 - ease))
+                sink(ease)
                 if t >= 1 then
                     settle()
                 end
@@ -990,13 +1055,14 @@ function KeyUI.new(options)
 
             if time >= dropAt then
                 local fall = clamp01((time - dropAt) / fallTime)
-                local target = logo.AbsolutePosition + logo.AbsoluteSize / 2 - gui.AbsolutePosition
+                -- Worked out, as the engine may not lay out a window it never showed.
+                local target = view / 2 + Vector2.new(312 + 13 - WIDTH / 2, 18 + 20 - HEIGHT / 2) * scale.Scale + Vector2.new(0, root.Position.Y.Offset)
                 -- Wide slow swings that die out as it comes to rest. It hangs at
                 -- the end of each swing and leans into the next one.
                 local angle = fall * math.pi * 4
                 local reach = (1 - fall) * smooth(0, 0.15, fall)
                 local swing = math.sin(angle) * reach
-                local length = 112 * unit + (logo.AbsoluteSize.X - 112 * unit) * smooth(0.35, 1, fall)
+                local length = 112 * unit + (38 * scale.Scale - 112 * unit) * smooth(0.35, 1, fall)
                 -- Narrowing the picture makes it look like it rolls on its shaft.
                 local roll = 1 - 0.5 * math.abs(math.sin(angle * 0.5)) * (1 - fall)
                 hero.Visible = not shown or root.Visible
@@ -1021,8 +1087,8 @@ function KeyUI.new(options)
 
     -- The window folds up into a golden key. The pigeon dives in, snatches it,
     -- loops around the words and rolls away into the distance. The roll shakes a
-    -- feather loose: onDrop runs then, and done when the animation is over.
-    local function playUnlock(done, onDrop)
+    -- feather loose: drop runs then, and done when the animation is over.
+    local function playUnlock(done, drop)
         buildStage()
         hero.Visible = false
         dim.BackgroundTransparency = 1
@@ -1113,13 +1179,9 @@ function KeyUI.new(options)
             if flying and air >= dropAt and not dropped and fallArt then
                 dropped = true
                 local beforeX, beforeY = flight.At(air - 0.02)
-                local fell, problem = pcall(dropFeather, host, fallArt, x, y, (x - beforeX) * 25, (y - beforeY) * 25, unit)
+                local fell, problem = pcall(drop, x, y, (x - beforeX) * 25, (y - beforeY) * 25, unit)
                 if fell then
                     burst("Drop", x, y, 6, 420 * unit, 1.8)
-                    onDrop()
-                    if self.Destroyed then
-                        return true
-                    end
                 else
                     warn("[FeatherHub] feather failed: " .. tostring(problem))
                 end
@@ -1193,26 +1255,33 @@ function KeyUI.new(options)
         redeem.BackgroundColor3 = COLORS.Good
         redeem.TextColor3 = COLORS.Bottom
         self:SetStatus("Key accepted. Loading...", COLORS.Good)
-        local delivered = false
+        local delivered, dropped = false, false
         local function deliver()
             if options.OnSuccess and not delivered then
                 delivered = true
                 task.spawn(options.OnSuccess, key)
             end
         end
+        -- From here on the feather runs OnSuccess, also if the window is gone.
+        local function drop(x, y, pushX, pushY, unit)
+            dropFeather(host, fallArt, x, y, pushX, pushY, unit, deliver)
+            dropped = true
+        end
         local function complete()
             if self.Destroyed then
                 return
             end
             self:Destroy()
-            deliver()
+            if not dropped then
+                deliver()
+            end
         end
         if animate then
             if self.SkipIntro then
                 self.SkipIntro()
             end
             pill.Visible = false
-            playUnlock(complete, deliver)
+            playUnlock(complete, drop)
         else
             task.delay(0.8, complete)
         end
@@ -1222,6 +1291,9 @@ function KeyUI.new(options)
         local key = typed()
         if self.Busy or key == "" then
             return
+        end
+        if skipWait then
+            skipWait()
         end
         if type(options.Verify) ~= "function" then
             self:SetStatus("No key check is set up for this script.", COLORS.Bad)
@@ -1359,26 +1431,60 @@ function KeyUI.new(options)
             saved = readfile(keyPath)
         end
     end)
+    if self.Destroyed then
+        return self
+    end
+    local function reveal()
+        root.Visible = true
+        animator:Run("ambient", ambient)
+    end
     if saved and saved ~= "" then
         -- A returning user goes straight to the check, without the intro.
-        animator:Run("ambient", ambient)
+        reveal()
         box.Text = saved
         self:Redeem()
     elseif animate then
-        playIntro()
+        -- The intro waits a moment for its pictures while the screen stays clean.
+        local function start()
+            if skipWait and not self.Destroyed then
+                skipWait = nil
+                playIntro()
+            end
+        end
+        skipWait = function()
+            skipWait = nil
+            reveal()
+        end
+        task.delay(PRELOAD_TIME, start)
+        task.spawn(function()
+            local pictures = {}
+            for index, name in ipairs({ "Pigeon", "Roll", "Feather" }) do
+                pictures[index] = create("ImageLabel", { Image = image(name) })
+            end
+            pcall(function()
+                ContentProvider:PreloadAsync(pictures)
+            end)
+            start()
+        end)
     else
-        animator:Run("ambient", ambient)
+        reveal()
     end
 
     if animate and options.Handoff ~= false and options.OnSuccess then
-        task.spawn(function()
-            local picture = image("Fall")
-            if picture ~= "" and not self.Destroyed then
-                -- Loaded but unseen, so the feather shows the moment it drops.
-                create("ImageLabel", { Name = "FallArt", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, Image = picture, ImageTransparency = 0.995, Parent = gui })
-                fallArt = picture
-            end
-        end)
+        local pictures = { "", "" }
+        for sheet, name in ipairs({ "Fall1", "Fall2" }) do
+            task.spawn(function()
+                local picture = image(name)
+                if picture ~= "" and not self.Destroyed then
+                    -- Loaded but unseen, so the feather shows the moment it drops.
+                    create("ImageLabel", { Name = "FallArt", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, Image = picture, ImageTransparency = 0.995, Parent = gui })
+                    pictures[sheet] = picture
+                    if pictures[1] ~= "" and pictures[2] ~= "" then
+                        fallArt = pictures
+                    end
+                end
+            end)
+        end
     end
 
     return self
