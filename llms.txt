@@ -193,6 +193,7 @@ local window = KeyUI.new({
 | `SupportedGames` | List of names |
 | `Title`, `GameName` | Default `Feather Hub` and the current game's name |
 | `SaveKey`, `FolderName` | An accepted key is saved and checked again next run; default folder `FeatherHub` |
+| `Animations` | Pigeon intro (click to skip) and unlock animation; default on. `false` turns both off. A saved key skips the intro. The art is downloaded once from `assets/`; if that fails the window opens without animations |
 
 Methods: `window:Destroy()`, `window:Redeem()`, `window:SetStatus(text, color)`.
 
