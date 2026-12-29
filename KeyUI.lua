@@ -13,7 +13,6 @@ local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 
 local IMAGES = {
-    Feather = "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",
     Key = "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAD/klEQVR42u2YPYhcVRTH/2dmXNevEA1uNCFBjWIErQSNglgIFmph4WohkkoQI2JlSgubVCKIRhRU/CpUsLCxFBXFxg8IqBgjCaLGxMTdmOjOvPd+Fp4bD5e3ztvs7Owb2QOXe4f75r7/Oe98/M+V1mRN/t8CdIHOpIK3sO5MFPAEGNgD3ODr3qSA7/r6Wf6Rn4HrWv8lMvB7HfxfPv8C3By/ziSAHwAlUPjv2RTYkwS+BCrgnla6UEPws60M4v8AX/GvJPBnTQL4voMvgePA3ZNk+b7PyW0OABe2LmiHuE0RvgDAt8Dm1ijR0OfJUufXrVCiIfhdwBe+LhZRotM28Cld3uf7WxxwrsQ+YLufZW0J2MLBp1Q57fPmoMQg0IknRpKVEiigF0Y3t8yQVFmFjPOyn2Ep32dK4MRueTzIQXabNCANfT5mnLfCGT2fNwH7gZeS/+dGsqYWl2RmVvnvjZKulXS5pPMknZD0vaR9ZvZbUsTMSmCvpIckFZI6Pgof05IqHz1J70m6X9JJf18JrJc0dxqwGUu1eiesbwPeAY5RL78CrwE3+vPP13CbErjLqfEp31/w+SvgovAFbbm+nrqide6nUQoPrj8dQBH2BsBnIafHMZsZ5A9/7hPggppW8swUCeC3Al8GMH0HWCeDkGEiLSBnlcHP7wDeB9aNLM+HLHN+AN8PAQdwGPgAeBf4KHOrIoAvgXng3pxV5mBHlt9D9nixBvxB4MFEtMJ/ZoDHgCM1dODVxSjxyPy9BvyOmmr4sWeg+PJuFuhXeNUkkLMTwPaxUIGgwJshQ1R+MzCTLLlI0Zry9VXuNlWIiadWnNsnUJ51jmZl/+EmnVGopE9mKfK7OsVXyvo7gh8DzHl+Huqr7lYdYFuovJWvrxy1G+UHJXCX+Vz4/I2ZHWtSCc2s8op9SNJBP7P0Srt1KQzgTBRIcm4yqM9ziU40PdjMBpLms3POGbXX5AqkF/2e7W9M1l1CHE1LmsnOmV9pBZLsd2V6Pl8taUvy72Fn+jPXSNrkRK0raUHSD5mhViwLne0FK6bBPb43NeSMlEpfydLw52PppgJHeTqrwqeA60MdOF1BA/VIKfT2QCcSb9o9ljueAGybM81YiX8Ebhny/zv9UqoKShwFLh5bPxvqweM1XKgAXgBuAtYDU8AG4FbgjYyJJvfbOfZrkaDE20GJoqaBORCqNsHyCfxzq3KnkxpoD+jXA8C+B2ZZ0+AsZL3CMyE+TOOWrDN6xC1ed4OW36wdAh5YVkc16i8Rbgl2A586P4pyHPgQeBTYMC63saXEhJmV4fclki51enBS0k9mdmSx51ddgeBSXUllHakbtr/qCtTdFflAEuMCvSZtkr8BFP5UAYw2VB4AAAAASUVORK5CYII=",
     Chat = "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAFL0lEQVR42u2ZW6iUVRTH//ubOXoswpPXE5WkoElEBCJRIEVhWUGQRBT2lARBlwcReo5CujxYPSpBkNBDUVA9lEGQBGERSWkXkuykx2s+2EWPZ2a+Xw+tTcvtnu/MzJk5+eCGjz3Mt7+11n+ttddlb+ni+H9H6DdBIBjdHG0kEULgggIAFJIKE67Vwfqa8W5NF0zog+DBCw3MlnSlpFFJCwxYQ9Lvko5IGk/W1wx4OWMAzE2KKAiwRNLdktZKWmUAhjKfTkgak/SlpI8l7QwhnHBAyn66V5X54+/VwJvAH5w/msAkcNbmZmbNMeA1YHli1YEJX7d5IbANaDlhJoEJm6tGXNdw//0FPA8Mez6DEn4dMGaMSxOokQh5FjgI7AG+Ar4DDmesMJkA/ga4se8gnPBPOGaNRPAjwHZgPbAMmJPQuBRYCWwA3gJOJe4Waf0J3Nc3EE74zcagZQyjNseBp4H5FRs+9/8S4Fm3fzzNElg/bRBxwwIPOa23nO+/ASzy6+0pUsGBYP/XkkCwAvjIgYj0J4Cb0sDRbYwXcC1w2hGOWnrKW6mdpqtCsdcu8HLGEmPASE4hHQEwJruc9iPhjb0K3oZPtPSWzJ54vWsrOIIPZoTfYu+G+lk/ub32dsYSqzoGYcQCMGThr3Sh7mvT2LQ138YSBTDPIprn+143AKL273BRJ27a23reVN1FvMed5SOQZR1lakdkm308YcQ+H3Sqd9afA/zmkiLAplxYLVICIYSm+fftSV2/IxZxA2tO/i3kaiGEM5LedT2EJK2zuewkdC51/leaKVcMvNj6L5cEK1lw0ehgzO5+/xVtyuulVg437b9Dkg4kGhkYBrPEXklnJUWXGbXnnDagHYDRxFyHQwgNc7GBA7D5pD1RjrqkhVMBiGM4IXZ6UD10xZiUdCaRY3a6qKj42I85M+Q+fgxlBJ6cCkAU8KjNMd6PAvUZcB9v5XmS5js5WtZXn6PIdgDG7IMI4Gp7Bh6FHICVZvl4AHDcKbYjAIeMWEPSLEm3DjoPJADutLlp808hhL+BwntCkSYSc5VJSZ8ZoBiJHrEPB+ZGpqDSEukDCaBPpti359VC92aajNUzVAttcLxL472y01oo1iPDwM+u+QbY1a8+oF1fYL3zAVfElcDOrvaf08TGTG2+2d7N6nMRN2S/t2d4rumlqQmm6R8TgiVwf2xq+tSRRYVtynRk7/QkvM1zgaOuqIv+2AAe7nNP/ExGUSeAK+KBQC8t5T2OKAkQgJeASxIgtYqjlGDvveCLgR1JwIgA7uopaDiTvpqUtB5E7NL22bHL7IqNWWTejdhB2Xii+Uj3sZ7OhVwUKoC9rq2kzQFuHD8AzwFrgHltaC8G1gKvWH2fO+VrAo92KnzIaS2EUALXSfrWEkeVf5eZBHNS0rikE5bJh60UvkrSXLeuaYmxbjx+lbQxhPCpJdTmdJLJk23cJzda1rtOVFjLWy09xS6tB5/frdvUKxqKdVP0AKU9NdP+rORdK+lfC+NXc0XiGUnvS9oaQtgdN2w3mg+Zph5gRNIvki43QCEjtP/2e0lfSFou6QZJIxU8j0naYzc0H4QQ9k/nhqae6Q9akm424VsmaMtpOvr6PkkfmgZ3u+umBZKusWumRe6O7HjsrUMIpzJ3ZK1+pPTo/1vN99Pblr3AC8AtaWzuJpm5073+luYufO5PhH6xQuhzEpdLVjV7X3frin4Xgbkzoes70HRtYIJMs5kQcFl68nzBCl2VoGw/oJm4ux3EAasujpkZ/wChnlMHR6HfWQAAAABJRU5ErkJggg==",
     Copy = "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAADjUlEQVR42u2Zv4sdVRTHP995s5u4GAgSjQYWEbSwsbESg3baWFgYAnZWQf8BRbDIX2CnoPZia6NBxIgSCNiIIEgCggkkMeq66wru7nvztci5MAzv+WZn7g1PyIFhdmbennvP9/w+F/7npP/6aLsCqkJrW9KsmGSx+eJkW9k1YHsiaWZ7E3gmfqdcew5ev0v6IoElqcmFyFrcX7G95bL0me1jYzShBcifAT6J71OgKeB7AmrgG+AlYDf8wqNsPpCfda5StBf3DxOAgzSQbDBs/ifgvkA9OfL3gZDChscgb+BJ4AFgFu/+BB6TtGNbh9aC7Tru5wKRgxby7xeIPKcD/b1Ya8v2ySG+UHeeNwKhWXz7VtLrGUNqFZr9BVhvvT8+lGFXgKZjJjcDkUrSNAPylmTb28C5lonuAzsAhzWfekleWIsFnSX0xOYkbQMf5OBZ90g6pbLvpCPctIQAQzbW1wmbHqXL0rxQZ9x4FcWZM4MyAZpFgtQ5Nh/MZ7bXgQf7VLo966UtSX931sknQGJq+yjwNvAq8EiG4s9x/WH7U+C8pF/nCVGPtffY/OfAcwX8fQN4A3jB9vPAjW7lOiZBTYLRW7H5vQJFXxN8HwfeDfQ1WgOhymmg/1ostNbKtPuZQnwdGbsBXra9KelaWwtDTShl6xPhtFU8HwAvAldawgzlfQy4CDwUfNaBR4FrbS3kzAOpd/hB0m+ZQuhfIcDCxFpntlkBG61hwBgN1H18tC4QOZroLRjS57ZCc6//vSuTh5J0T4BVF0DhkJOxA6hStMyJD8IR91dVA/UcjbTT9cO2n47m42dJt1dNE1UnQVxpDZwATgPfAZeBM6kGWkUBmkD2K+B6vJu2iqlZXKvpxFHlVZJ2gfOBcsqER1rPq+sDMROtJH1k+wngbJhTE7/bWXknTqlf0pu23+mE2YM0PbhbZweDw2hMqVc2dC4VIMxJ84ZSfarJVrs5JOQq5mgaLMAhN9ylaaomB/JwWMG0z4hmbGRpTx8cPnPc9m2g6lsSL+gH7geOLit9hgqQkNkCtqO1JNq+r7lzljCWjgCnWsA0wI1FndnQiRm234tzhH9sNwVPcb6M9aquusbMhQj0L8Xog8wZO5Ut28CzwI933DPfiWY6ojpl+2PbuwXQv2D7qXnoj9JAt4eNvzeBzQy8U0V8S9LVtPlsyM8TolR2XsZbmRerMvN0MdTvUSb6Fyx6cF+0ZABkAAAAAElFTkSuQmCC",
@@ -35,7 +34,10 @@ local COLORS = {
     Bad = Color3.fromRGB(255, 122, 138),
     Gold = Color3.fromRGB(240, 196, 110),
 }
+local ART_URL = "https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/741eb3a59b81d3a2caa9f29e0606d46ff7b1f4cc/assets/"
+local REMOTE = { Feather = "feather.png", Pigeon = "pigeon.png" }
 local WIDTH, HEIGHT = 760, 352
+local SHEET_FRAMES, SHEET_COLUMNS, SHEET_CELL = 8, 4, 256
 local VERIFY_TIMEOUT = 15
 
 local function create(class, props, children)
@@ -87,7 +89,16 @@ local function image(name)
                 makefolder("FeatherHub")
             end
             local path = "FeatherHub/" .. name .. ".png"
-            writefile(path, decode(IMAGES[name]))
+            if REMOTE[name] then
+                path = "FeatherHub/v2-" .. REMOTE[name]
+                if not isfile(path) or readfile(path):sub(2, 4) ~= "PNG" then
+                    local data = game:HttpGet(ART_URL .. REMOTE[name])
+                    assert(data:sub(2, 4) == "PNG", "art download failed")
+                    writefile(path, data)
+                end
+            else
+                writefile(path, decode(IMAGES[name]))
+            end
             assets[name] = getcustomasset(path)
         end)
     end
@@ -131,6 +142,73 @@ local function hardwareId()
     return ok and id or nil
 end
 
+local function clamp01(t)
+    return math.clamp(t, 0, 1)
+end
+
+local function bezier(a, b, c, d, t)
+    local u = 1 - t
+    return a * (u * u * u) + b * (3 * u * u * t) + c * (3 * u * t * t) + d * (t * t * t)
+end
+
+local function easeOutBack(t)
+    local u = t - 1
+    return 1 + 2.7 * u * u * u + 1.7 * u * u
+end
+
+-- One RenderStepped connection drives every animation, and it is disconnected
+-- whenever nothing is moving. A job returns true when it is finished.
+local Animator = {}
+Animator.__index = Animator
+
+function Animator.new()
+    return setmetatable({ Jobs = {} }, Animator)
+end
+
+function Animator:Run(name, job)
+    self.Jobs[name] = { Step = job, Time = 0 }
+    if not self.Connection then
+        self.Connection = RunService.RenderStepped:Connect(function(dt)
+            self:Step(math.min(dt, 0.1))
+        end)
+    end
+end
+
+function Animator:Step(dt)
+    local names = {}
+    for name in pairs(self.Jobs) do
+        table.insert(names, name)
+    end
+    for _, name in ipairs(names) do
+        local job = self.Jobs[name]
+        if job then
+            job.Time += dt
+            local ran, done = pcall(job.Step, job.Time, dt)
+            if not ran then
+                warn("[FeatherHub] animation failed: " .. tostring(done))
+            end
+            if (not ran or done) and self.Jobs[name] == job then
+                self.Jobs[name] = nil
+            end
+        end
+    end
+    if next(self.Jobs) == nil then
+        self:Stop()
+    end
+end
+
+function Animator:Cancel(name)
+    self.Jobs[name] = nil
+end
+
+function Animator:Stop()
+    table.clear(self.Jobs)
+    if self.Connection then
+        self.Connection:Disconnect()
+        self.Connection = nil
+    end
+end
+
 local KeyUI = {}
 KeyUI.__index = KeyUI
 
@@ -160,10 +238,17 @@ function KeyUI.new(options)
 
     local root = create("Frame", { Name = "Window", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(WIDTH, HEIGHT), BackgroundTransparency = 1, Parent = gui })
     local scale = create("UIScale", { Parent = root })
+    local animator = Animator.new()
+    self.Animator = animator
+    local baseScale, pop = 1, 1
+    local function applyScale()
+        scale.Scale = baseScale * pop
+    end
     local function fit()
         local view = gui.AbsoluteSize
         if view.X > 0 and view.Y > 0 then
-            scale.Scale = math.min(1, (view.X - 24) / WIDTH, (view.Y - 48) / HEIGHT)
+            baseScale = math.min(1, (view.X - 24) / WIDTH, (view.Y - 48) / HEIGHT)
+            applyScale()
         end
     end
     connect(gui:GetPropertyChangedSignal("AbsoluteSize"), fit)
@@ -175,40 +260,52 @@ function KeyUI.new(options)
         create("UIGradient", { Rotation = 90, Color = ColorSequence.new(COLORS.Top, COLORS.Bottom) }),
     })
 
-    -- Falling feathers sit behind everything in the window.
-    local sky = create("CanvasGroup", { Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = card }, { corner(18) })
+    -- Falling feathers sit behind everything in the window. They fade out before
+    -- the edges, so no clipping (and no costly CanvasGroup) is needed.
+    local sky = create("Frame", { Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = card })
     local random = Random.new()
     local falling = {}
-    for index = 1, 14 do
-        local size = random:NextInteger(12, 26)
-        local feather = icon("Feather", size, COLORS.Soft, { AnchorPoint = Vector2.new(0.5, 0.5), ImageTransparency = random:NextNumber(0.6, 0.85), Parent = sky })
-        falling[index] = { Object = feather, X = random:NextNumber(0, 1), Y = random:NextNumber(0, 1), Speed = random:NextNumber(0.04, 0.09), Phase = random:NextNumber(0, 6.28) }
+    for index = 1, 11 do
+        local size = random:NextInteger(16, 30)
+        local feather = icon("Feather", size, index % 4 == 0 and COLORS.Text or COLORS.Soft, { AnchorPoint = Vector2.new(0.5, 0.5), ImageTransparency = 1, Parent = sky })
+        falling[index] = {
+            Object = feather,
+            X = 0.36 + 0.6 * ((index - 1) / 10),
+            Y = random:NextNumber(0, 1),
+            Speed = random:NextNumber(0.045, 0.085),
+            Phase = random:NextNumber(0, 6.28),
+            Swing = random:NextNumber(1.1, 1.7),
+            Reach = random:NextNumber(10, 22),
+            Alpha = random:NextNumber(0.16, 0.36),
+        }
     end
-    local elapsed = 0
-    connect(RunService.RenderStepped, function(dt)
-        if not root.Visible then
-            return
-        end
-        elapsed += dt
+    local function ambient(time, dt)
         for _, flake in ipairs(falling) do
-            flake.Y = (flake.Y + flake.Speed * dt) % 1
-            local sway = math.sin(elapsed * 1.3 + flake.Phase)
-            flake.Object.Position = UDim2.new(flake.X, sway * 14, flake.Y * 1.16 - 0.08, 0)
-            flake.Object.Rotation = 90 + sway * 28
+            local angle = time * flake.Swing + flake.Phase
+            -- A feather swings like a pendulum: it tips into each swing and drops
+            -- faster through the middle than at the turns.
+            flake.Y = (flake.Y + flake.Speed * dt * (1 + 0.45 * math.cos(angle * 2))) % 1
+            local fade = clamp01(math.min(flake.Y, 1 - flake.Y) * 5)
+            flake.Object.Position = UDim2.new(flake.X, math.sin(angle) * flake.Reach, 0.07 + flake.Y * 0.86, 0)
+            flake.Object.Rotation = 80 * math.sin(flake.Phase) + math.cos(angle) * 34
+            flake.Object.ImageTransparency = 1 - flake.Alpha * fade
         end
-    end)
+    end
 
-    -- A row of feathers along the top edge.
-    for index = 0, 27 do
-        icon("Feather", 30 + (index * 7) % 11, index % 3 == 0 and COLORS.Text or COLORS.Soft, {
-            Name = "Trim",
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromOffset(28 + index * 26, 1 + (index * 5) % 4),
-            Rotation = 45 + (index % 5 - 2) * 6,
-            ImageTransparency = 0.05,
-            ZIndex = 5,
-            Parent = root,
-        })
+    -- Plumage along the top edge: both halves lie outwards from the middle.
+    for layer = 1, 2 do
+        for side = -1, 1, 2 do
+            for step = 13 - layer, 0, -1 do
+                icon("Feather", layer == 1 and 46 or 34, layer == 1 and COLORS.Accent or (step % 2 == 0 and COLORS.Text or COLORS.Soft), {
+                    Name = "Trim",
+                    AnchorPoint = Vector2.new(0.5, 0.5),
+                    Position = UDim2.fromOffset(WIDTH / 2 + side * (12 + step * 27 + (layer - 1) * 12), layer == 1 and -1 or 3),
+                    Rotation = side * (98 + (step % 3) * 3),
+                    ZIndex = 4 + layer,
+                    Parent = root,
+                })
+            end
+        end
     end
 
     -- Game art.
@@ -246,7 +343,7 @@ function KeyUI.new(options)
 
     -- Header: wordmark, supported games, minimize, close.
     local header = create("Frame", { Name = "Header", Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Active = true, Parent = body })
-    icon("Feather", 36, COLORS.Soft, { Position = UDim2.fromOffset(-4, 2), Parent = header })
+    icon("Feather", 38, COLORS.Soft, { Position = UDim2.fromOffset(-6, 1), Rotation = 35, Parent = header })
     local mark = text({ Name = "Wordmark", Position = UDim2.fromOffset(36, 4), Size = UDim2.fromOffset(180, 32), Font = Enum.Font.FredokaOne, TextSize = 26, TextColor3 = Color3.new(1, 1, 1), Text = string.upper(title), Parent = header })
     create("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(235, 220, 255), Color3.fromRGB(150, 92, 240)), Parent = mark })
     create("UIStroke", { Color = Color3.fromRGB(56, 24, 112), Thickness = 2, Parent = mark })
@@ -276,14 +373,16 @@ function KeyUI.new(options)
     button({ Name = "Minimize", Position = UDim2.fromOffset(356, 6), Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 1, Text = "—", TextSize = 17, TextColor3 = COLORS.Muted, Parent = header }, function()
         root.Visible = false
         pill.Visible = true
+        animator:Cancel("ambient")
     end)
     pill = button({ Name = "Pill", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(170, 40), BackgroundColor3 = COLORS.Top, Text = title, Font = Enum.Font.BuilderSansBold, Visible = false, Parent = gui }, function()
         pill.Visible = false
         root.Visible = true
+        animator:Run("ambient", ambient)
     end)
     corner(20).Parent = pill
     stroke(COLORS.Accent).Parent = pill
-    icon("Feather", 22, COLORS.Soft, { Position = UDim2.fromOffset(12, 9), Parent = pill })
+    icon("Feather", 24, COLORS.Soft, { Position = UDim2.fromOffset(12, 8), Rotation = 35, Parent = pill })
 
     -- Title.
     text({ Name = "Heading", Position = UDim2.fromOffset(0, 80), Size = UDim2.new(1, 0, 0, 30), Font = Enum.Font.BuilderSansBold, TextSize = 28, Text = "Enter your key", Parent = body })
@@ -302,7 +401,210 @@ function KeyUI.new(options)
         status.TextColor3 = color or COLORS.Muted
     end
 
+    local animate = options.Animations ~= false and image("Pigeon") ~= "" and image("Feather") ~= ""
+    local stage, dim, pigeon, hero, ring, caption, keyIcon
     local redeem
+    local burstPool = {}
+
+    local function buildStage()
+        if stage then
+            stage.Visible = true
+            return
+        end
+        stage = create("TextButton", { Name = "Stage", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 50, Parent = gui })
+        dim = create("Frame", { Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 4, 18), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = stage })
+        ring = create("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Visible = false, ZIndex = 2, Parent = stage }, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+        create("UIStroke", { Color = COLORS.Soft, Thickness = 3, Parent = ring })
+        hero = icon("Feather", 96, COLORS.Text, { Name = "DroppedFeather", AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 4, Parent = stage })
+        pigeon = create("ImageLabel", { Name = "Pigeon", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(230, 230), BackgroundTransparency = 1, Image = image("Pigeon"), ImageRectSize = Vector2.new(SHEET_CELL, SHEET_CELL), Visible = false, ZIndex = 5, Parent = stage })
+        keyIcon = icon("Key", 44, COLORS.Gold, { Name = "CarriedKey", AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 90, Visible = false, ZIndex = 6, Parent = stage })
+        caption = text({ Name = "Caption", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(420, 44), Font = Enum.Font.FredokaOne, TextSize = 34, Text = "Access granted", TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, ZIndex = 7, Parent = stage })
+        create("UIStroke", { Color = Color3.fromRGB(56, 24, 112), Thickness = 2, Transparency = 1, Parent = caption })
+        connect(stage.MouseButton1Click, function()
+            if self.SkipIntro then
+                self.SkipIntro()
+            end
+        end)
+    end
+
+    -- A fixed pool of small feathers, reused by every burst.
+    local function burst(x, y, count, speed)
+        for index = 1, count do
+            local item = burstPool[index]
+            if not item then
+                item = { Object = icon("Feather", 26, index % 3 == 0 and COLORS.Text or COLORS.Soft, { AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 3, Parent = stage }) }
+                burstPool[index] = item
+            end
+            local angle = index / count * math.pi * 2 + random:NextNumber(-0.2, 0.2)
+            local force = speed * random:NextNumber(0.55, 1)
+            item.VX, item.VY = math.cos(angle) * force, math.sin(angle) * force - speed * 0.25
+            item.Spin = random:NextNumber(-260, 260)
+            item.Angle = math.deg(angle) + 90
+            item.Object.Size = UDim2.fromOffset(random:NextInteger(18, 34), random:NextInteger(18, 34))
+            item.Object.Visible = true
+        end
+        animator:Run("burst", function(time)
+            local drag = 3.2
+            local travelled = (1 - math.exp(-drag * time)) / drag
+            for index = 1, count do
+                local item = burstPool[index]
+                item.Object.Position = UDim2.fromOffset(x + item.VX * travelled, y + item.VY * travelled + 140 * time * time)
+                item.Object.Rotation = item.Angle + item.Spin * travelled
+                item.Object.ImageTransparency = clamp01((time - 0.45) / 0.5)
+            end
+            if time >= 0.95 then
+                for index = 1, count do
+                    burstPool[index].Object.Visible = false
+                end
+                return true
+            end
+            return false
+        end)
+    end
+
+    local function flap(x, y, time, tilt, size)
+        local frame = math.floor(time * 15) % SHEET_FRAMES
+        pigeon.ImageRectOffset = Vector2.new((frame % SHEET_COLUMNS) * SHEET_CELL, math.floor(frame / SHEET_COLUMNS) * SHEET_CELL)
+        pigeon.Size = UDim2.fromOffset(size, size)
+        pigeon.Position = UDim2.fromOffset(x, y)
+        pigeon.Rotation = tilt
+        pigeon.Visible = true
+    end
+
+    local function playIntro()
+        buildStage()
+        root.Visible = false
+        local view = gui.AbsoluteSize
+        local unit = math.clamp(math.min(view.X / 1280, view.Y / 720), 0.55, 1.15)
+        local centre = view / 2
+        local from, to = Vector2.new(-160 * unit, view.Y * 0.46), Vector2.new(view.X + 190 * unit, view.Y * 0.04)
+        local bend1, bend2 = Vector2.new(view.X * 0.24, view.Y * 0.14), Vector2.new(view.X * 0.68, view.Y * 0.36)
+        local dropAt, landAt, endAt = 0.95, 2.25, 2.85
+        local dropPoint, landed
+
+        local function reveal()
+            landed = true
+            root.Visible = true
+            pop = 0.6
+            applyScale()
+            animator:Run("ambient", ambient)
+            animator:Run("open", function(time)
+                local t = clamp01(time / 0.45)
+                pop = 0.6 + 0.4 * easeOutBack(t)
+                applyScale()
+                return t >= 1
+            end)
+        end
+
+        local function finishIntro()
+            self.SkipIntro = nil
+            animator:Cancel("intro")
+            if not landed then
+                reveal()
+            end
+            stage.Visible = false
+            pigeon.Visible, hero.Visible, ring.Visible = false, false, false
+        end
+        self.SkipIntro = finishIntro
+
+        animator:Run("intro", function(time)
+            dim.BackgroundTransparency = 1 - 0.5 * clamp01(time / 0.35) * clamp01((endAt - time) / 0.5)
+
+            local flight = clamp01(time / 2)
+            if flight < 1 then
+                local at = bezier(from, bend1, bend2, to, flight)
+                local ahead = bezier(from, bend1, bend2, to, math.min(1, flight + 0.02))
+                local tilt = math.clamp(math.deg(math.atan2(ahead.Y - at.Y, ahead.X - at.X)) * 0.45, -20, 20)
+                flap(at.X, at.Y, time, tilt, 230 * unit)
+            else
+                pigeon.Visible = false
+            end
+
+            if time >= dropAt and not landed then
+                dropPoint = dropPoint or bezier(from, bend1, bend2, to, dropAt / 2) + Vector2.new(-30, 45) * unit
+                local u = clamp01((time - dropAt) / (landAt - dropAt))
+                local swing = math.sin(u * math.pi * 3) * (1 - u)
+                hero.Visible = true
+                hero.Size = UDim2.fromOffset(96 * unit, 96 * unit)
+                hero.Position = UDim2.fromOffset(dropPoint.X + (centre.X - dropPoint.X) * u + swing * 110 * unit, dropPoint.Y + (centre.Y - dropPoint.Y) * (u * u * 0.6 + u * 0.4))
+                hero.Rotation = 25 + math.cos(u * math.pi * 3) * 55 * (1 - u)
+                if u >= 1 then
+                    burst(centre.X, centre.Y, 18, 1100 * unit)
+                    reveal()
+                end
+            end
+
+            if landed then
+                local u = clamp01((time - landAt) / 0.5)
+                hero.ImageTransparency = u
+                hero.Size = UDim2.fromOffset(96 * unit * (1 + u), 96 * unit * (1 + u))
+                ring.Visible = u < 1
+                ring.Size = UDim2.fromOffset((30 + 520 * (1 - (1 - u) ^ 3)) * unit, (30 + 520 * (1 - (1 - u) ^ 3)) * unit)
+                ring.Position = UDim2.fromOffset(centre.X, centre.Y)
+                ring:FindFirstChildOfClass("UIStroke").Transparency = u
+            end
+
+            if time >= endAt then
+                finishIntro()
+                return true
+            end
+            return false
+        end)
+    end
+
+    local function playUnlock(done)
+        buildStage()
+        stage.Visible = true
+        hero.Visible, ring.Visible = false, false
+        dim.BackgroundTransparency = 1
+        local view = gui.AbsoluteSize
+        local unit = math.clamp(math.min(view.X / 1280, view.Y / 720), 0.55, 1.15)
+        local centre = view / 2
+        local origin = redeem.AbsolutePosition + redeem.AbsoluteSize / 2 - gui.AbsolutePosition
+        burst(origin.X, origin.Y, 22, 900 * unit)
+        local from, to = Vector2.new(-150 * unit, view.Y * 0.62), Vector2.new(view.X + 200 * unit, view.Y * 0.12)
+        local bend1, bend2 = Vector2.new(view.X * 0.3, view.Y * 0.3), Vector2.new(view.X * 0.62, view.Y * 0.44)
+        local captionStroke = caption:FindFirstChildOfClass("UIStroke")
+
+        animator:Run("unlock", function(time)
+            -- The window shrinks away after the button has had a moment to show.
+            local close = clamp01((time - 0.35) / 0.35)
+            pop = math.max(0.01, 1 - close * close * (2.2 * close - 1.2))
+            applyScale()
+            if close >= 1 and root.Visible then
+                root.Visible = false
+                animator:Cancel("ambient")
+                burst(centre.X, centre.Y, 22, 1000 * unit)
+            end
+
+            dim.BackgroundTransparency = 1 - 0.45 * clamp01((time - 0.4) / 0.3) * clamp01((2.4 - time) / 0.4)
+
+            local flight = clamp01((time - 0.5) / 1.7)
+            if time >= 0.5 and flight < 1 then
+                local at = bezier(from, bend1, bend2, to, flight)
+                flap(at.X, at.Y, time, -10, 250 * unit)
+                local sway = math.sin(time * 7) * 7
+                keyIcon.Visible = true
+                keyIcon.Size = UDim2.fromOffset(46 * unit, 46 * unit)
+                keyIcon.Position = UDim2.fromOffset(at.X + (8 + sway) * unit, at.Y + 78 * unit)
+                keyIcon.Rotation = 90 + sway
+            else
+                pigeon.Visible, keyIcon.Visible = false, false
+            end
+
+            local show = clamp01((time - 0.75) / 0.3) * clamp01((2.4 - time) / 0.3)
+            caption.TextTransparency = 1 - show
+            captionStroke.Transparency = 1 - show
+            caption.Position = UDim2.fromOffset(centre.X, centre.Y + 40 * unit + 18 * (1 - show))
+
+            if time >= 2.4 then
+                done()
+                return true
+            end
+            return false
+        end)
+    end
+
     local function typed()
         return (box.Text:gsub("^%s+", ""):gsub("%s+$", ""))
     end
@@ -323,16 +625,28 @@ function KeyUI.new(options)
             end
         end)
         redeem.Text = "Unlocked"
+        redeem.BackgroundColor3 = COLORS.Good
+        redeem.TextColor3 = COLORS.Bottom
         self:SetStatus("Key accepted. Loading...", COLORS.Good)
-        task.delay(0.8, function()
+        local function complete()
             if self.Destroyed then
                 return
             end
             self:Destroy()
             if options.OnSuccess then
-                options.OnSuccess(key)
+                task.spawn(options.OnSuccess, key)
             end
-        end)
+        end
+        if animate then
+            if self.SkipIntro then
+                self.SkipIntro()
+            end
+            pill.Visible = false
+            animator:Cancel("open")
+            playUnlock(complete)
+        else
+            task.delay(0.8, complete)
+        end
     end
 
     function self:Redeem()
@@ -477,8 +791,14 @@ function KeyUI.new(options)
         end
     end)
     if saved and saved ~= "" then
+        -- A returning user goes straight to the check, without the intro.
+        animator:Run("ambient", ambient)
         box.Text = saved
         self:Redeem()
+    elseif animate then
+        playIntro()
+    else
+        animator:Run("ambient", ambient)
     end
 
     return self
@@ -493,6 +813,9 @@ function KeyUI:Destroy()
         connection:Disconnect()
     end
     table.clear(self.Connections)
+    if self.Animator then
+        self.Animator:Stop()
+    end
     if self.Gui then
         self.Gui:Destroy()
     end
