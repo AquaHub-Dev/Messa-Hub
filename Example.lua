@@ -6,13 +6,17 @@ local Window = Library:CreateMessaHubWindow({
     Name = "Messa Hub",
     LoadingSubtitle = "Example",
     ToggleUIKeybind = "RightControl",
-    ConfigurationSaving = { Enabled = true, FolderName = "MessaHubExample" },
+    ConfigurationSaving = {
+        Enabled = true, -- false turns saving, loading and autoload off
+        FolderName = "MessaHubExample",
+    },
     ToggleButton = { Platform = "Both" },
     Home = {
         Stats = { "Memory", "Session", "Friends", "FPS", "Ping" },
         Features = { "Every control", "Built-in self-test", "Configs and themes" },
         Pages = {
             { Name = "Changelog", Icon = "scroll-text", Entries = {
+                { Title = "Configs", Changes = { "ConfigurationSaving.Enabled = false now turns saving off" } },
                 { Title = "Home page", Changes = { "Accurate FPS", "Server buttons ask first", "Greeting by time of day" } },
             } },
         },
@@ -174,6 +178,14 @@ local function selfTest()
     else
         Results:Push("SKIP  config save and load: no file functions")
     end
+
+    check("configs can be turned off", function()
+        local before = Window.ConfigEnabled
+        Window.ConfigEnabled = false
+        local saved = Window:SaveConfig("selftest-off")
+        Window.ConfigEnabled = before
+        return saved == false
+    end)
 
     local summary = passed .. " passed, " .. failed .. " failed"
     Results:Push(summary)
