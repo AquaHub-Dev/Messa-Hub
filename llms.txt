@@ -1,12 +1,12 @@
 # Messa Hub UI
 
-> Messa Hub UI is a single-file Luau UI library for Roblox executor scripts, based on Airflow UI. It gives a window with sidebar tabs, sub tabs, two-column groupboxes, controls, search, a Home tab, notifications, dialogs, saved configs, themes and a draggable Dynamic Island when minimized. This file is for language models writing scripts with it. Use only the names listed here. If something is missing, read `Source.lua` instead of guessing.
+> Messa Hub UI is a single-file Luau UI library for Roblox executor scripts: a window with sidebar tabs, sub tabs, two-column groupboxes, controls, search, a Home tab, notifications, dialogs, saved configs, themes and a draggable Dynamic Island when minimized. This file is the reference for language models writing scripts with it. Use only the names listed here. If something is missing, read `Source.lua` instead of guessing.
 
 ## Files
 
-- [Readme.MD](Readme.MD): setup guide for people.
-- [Example.lua](Example.lua): a test script that uses the controls and checks them.
-- [Source.lua](Source.lua): the whole library, readable. It returns `Library`.
+- [Source.lua](Source.lua): the whole library. It returns `Library`.
+- [Example.lua](Example.lua): a full script with every control and a self-test.
+- [Readme.MD](Readme.MD): guide for people.
 
 ## Load
 
@@ -14,7 +14,7 @@
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/Source.lua"))()
 ```
 
-This runs in an executor. It is not a Studio ModuleScript, so never use `require`. File, clipboard, font and custom-image features depend on what the executor supports.
+It runs in an executor. It is not a Studio ModuleScript, so never use `require`. Files, clipboard, custom fonts and custom images depend on what the executor supports.
 
 ## Skeleton
 
@@ -23,26 +23,13 @@ local Window = Library:CreateMessaHubWindow({
     Name = "My Hub",
     LoadingSubtitle = "by me",
     ToggleUIKeybind = "RightControl",
-    ConfigurationSaving = { Enabled = true, FolderName = "MyHub" },
-    Home = { Discord = "dsc.gg/myhub" },
+    ConfigurationSaving = { FolderName = "MyHub" },
 })
 
 local Main = Window:CreateTab({ Name = "Main", Icon = "swords" })
 local Farm = Main:CreateGroupbox({ Name = "Farming", Side = "Left" })
-local Info = Main:CreateGroupbox({ Name = "Info", Side = "Right" })
 
-local AutoFarm = Farm:CreateToggle({
-    Name = "Auto Farm",
-    Desc = "Farms the nearest enemy",
-    Flag = "AutoFarm",
-    CurrentValue = false,
-    Callback = function(on) end,
-})
-Farm:CreateSlider({ Name = "Range", Range = { 5, 50 }, Increment = 1, CurrentValue = 20, Suffix = " studs", Flag = "Range" })
-Farm:CreateDropdown({ Name = "Mobs", Options = { "Bandit", "Wolf" }, MultipleOptions = true, Flag = "Mobs" })
-Info:CreateStatus({ Name = "State", Style = "Row", Pin = true, Update = function()
-    return AutoFarm:Get() and "<Success>Farming</Success>" or "<Muted>Idle</Muted>"
-end })
+local AutoFarm = Farm:CreateToggle({ Name = "Auto Farm", Flag = "AutoFarm", CurrentValue = false, Callback = function(on) end })
 
 local Settings = Window:CreateTab({ Name = "Settings", Icon = "settings" })
 Settings:CreateConfigManager({ Side = "Left" })
@@ -53,40 +40,49 @@ Window:LoadAutoload()
 
 ## Rules
 
-- Read a flagged element with `Library.Flags.<Flag>`. There is no `Window.Flags`. Flags are shared by all windows, so each must be unique.
+- Read flagged elements with `Library.Flags.<Flag>`. `Window.Flags` does not exist. All windows share `Library.Flags`, so every flag must be unique.
 - Options are one table. `Title` works for `Name` and `Description` for `Desc` on most elements.
-- Every constructor exists with and without `Create`: `Tab:CreateToggle` is `Tab:Toggle`. Groupboxes and sub tabs take the same element constructors.
-- After a tab has sub tabs, put groupboxes on the sub tabs, not on the tab.
+- Each element constructor works with and without `Create`: `CreateToggle` and `Toggle`.
+- Once a tab has sub tabs, put groupboxes on the sub tabs.
 - Elements on a tab are full-width cards. Elements in a groupbox are compact rows.
-- `element:Set(value, true)` sets without calling the callback.
-- `Update` functions run every `UpdateRate` seconds on their own thread and may yield. Wrap long loops in callbacks in `task.spawn`.
-- Re-running a script destroys the previous window that has the same title and config folder. Your own loops must be stopped by your own code.
+- `element:Set(value, true)` sets without running the callback.
+- A toggle created with `CurrentValue = true` runs its callback once at creation.
+- `Update` functions on labels, statuses and status lists run every `UpdateRate` seconds on their own thread and may yield.
+- Callback errors are caught and warned. Put long loops in `task.spawn` and stop them yourself before `Window:Destroy()`.
+- Running a script again destroys the earlier window with the same title and config folder.
 
 ## Window
 
-`Library:CreateMessaHubWindow(options)` adds the appearance methods. Defaults: `Name = "Messa Hub"`, `Theme = "Messa"`, config folder `MessaHub`. `Library:CreateWindow(options)` is the plain version: theme `Messa`, no appearance methods.
+`Library:CreateMessaHubWindow(options)` creates the window. `Library:CreateWindow(options)` is the same without the appearance methods.
 
 | Option | Meaning |
 | --- | --- |
-| `Name`, `LoadingSubtitle` | Title and subtitle |
-| `ToggleUIKeybind` | KeyCode name or `Enum.KeyCode`; default RightControl |
-| `ConfigurationSaving` | `{ FolderName, FileName }`. `Enabled` is accepted but never read |
+| `Name`, `LoadingSubtitle` | Title (default `Messa Hub`) and subtitle |
+| `ToggleUIKeybind` | KeyCode name or `Enum.KeyCode`, default RightControl |
+| `ConfigurationSaving` | `{ FolderName, FileName }`. Default folder `MessaHub`. `Enabled` is never read |
+| `Theme` | Theme name or colour table, default `Messa` |
 | `Size`, `MinSize`, `MaxSize` | `UDim2`, `Vector2`, `Vector2` |
-| `Theme`, `UIScale`, `AdaptiveSize`, `Density`, `CornerRadius` | Look. UIScale 0.6 to 1.5; Density Compact, Default or Comfortable |
-| `Icon` | Window icon |
+| `UIScale`, `AdaptiveSize` | 0.6 to 1.5; scale with the screen (default on) |
+| `Density`, `CornerRadius` | `Compact`, `Default` or `Comfortable`; 0 to 20 |
+| `Icon` | Lucide name or asset id |
 | `Home` | Table, or `false` for no Home tab |
-| `Search`, `Profile`, `SaveSize` | Set `false` to turn off |
+| `Search`, `Profile`, `SaveSize` | `false` turns each off |
 | `ToggleButton` | `{ Platform = "Both" or "Mobile", Size, Position, Enabled }` |
-| `OpenButton` | Table or boolean |
 | `Backdrop` | `{ Weather = "Snow" }`, or `false` |
 | `Loading` | `false`, or `{ Title, Subtitle, Steps, Duration }` |
-| `UnsupportedExecutor` | `false` to skip the warning, or `{ Block, Title, Text }`; list in `SupportedExecutors` |
+| `UnsupportedExecutor` | `false` skips the warning, or `{ Block, Title, Text }`. Also `SupportedExecutors` |
 | `Disclaimer` | Text, `{ Title, Text, AcceptText, Block, Remember, Callback }`, or a list |
-| `IslandDraggable`, `MaxNotifications` | Island dragging; default 4 notifications |
+| `IslandDraggable`, `MaxNotifications` | Default `true` and 4 |
 
-Home options: `Discord`, `Website`, `Links = { { Title, Text, Icon, Callback } }`, `Features` (`false` hides), `Pages = { { Name, Icon, Content or Entries } }`, `HideName`, `HideAvatar`, `SupportedExecutors`.
+Home table: `Discord`, `Website`, `Links = { { Title, Text, Icon, Callback } }`, `Features` (list of strings, or `false`), `Pages = { { Name, Icon, Content } }`, `HideName`, `HideAvatar`.
 
-Methods: `CreateTab({ Name, Icon, Desc })`, `SelectTab(tabObject)`, `Toggle(open?)`, `Minimize()`, `Restore()`, `Destroy()`, `Notify(o)`, `Confirm(o)`, `Dialog(o)`, `SetKeybind(Enum.KeyCode)`, `SetUIScale(n)`, `SetAdaptiveSize(bool)`, `SetDensity(mode)`, `SetSize(Vector2)`, `SetTransparent(bool)`, `SetBackdrop(bool)`, `SetWeather(name)`, `SetIslandStyle("Always Show" or "Show on Hover")`, `ResetIslandPosition()`, `CopyToClipboard(text)`, `Rejoin()`, `ServerHop()`, `JoinLowestServer()`.
+Window methods:
+
+- Layout: `CreateTab({ Name, Icon, Desc })`, `SelectTab(tab)` (the object, not its name), `Toggle(open)`, `Minimize()`, `Restore()`, `Destroy()`.
+- Look: `SetUIScale(n)`, `SetAdaptiveSize(bool)`, `SetDensity(mode)`, `SetSize(Vector2)`, `SetTransparent(bool)`, `SetBackdrop(bool)`, `SetWeather(name)` (Rain, Snow, Ember, Sakura, Fireflies, Matrix, None), `SetIslandStyle("Show on Hover" or "Always Show")`, `ResetIslandPosition()`.
+- Other: `SetKeybind(Enum.KeyCode)`, `CopyToClipboard(text)`, `Rejoin()`, `ServerHop()`, `JoinLowestServer()`.
+
+## Messages
 
 ```lua
 Window:Notify({ Title = "Done", Content = "Saved", Type = "Success", Duration = 4 })
@@ -94,50 +90,68 @@ Window:Confirm({ Title = "Sell all?", Content = "This cannot be undone", Confirm
 Window:Dialog({ Title = "Pick", Content = "Choose one", Buttons = { { Name = "OK", Callback = function() end } } })
 ```
 
-Tabs: `Tab:CreateSubTab({ Name, Icon })`, `Tab:SelectSubTab(subOrNameOrIndex)`. Containers: `CreateGroupbox({ Name, Side = "Left" or "Right", Icon, Collapsed, PopOut })`, `AddLeftGroupbox(name, icon)`, `AddRightGroupbox(name, icon)`, `CreateTabbox({ Name, Side })` then `box:AddTab(name, icon)`.
+`Library:Notify`, `Library:Confirm` and `Library:Dialog` go to the newest window.
+
+## Containers
+
+- `Window:CreateTab(opts)` -> tab
+- `tab:CreateSubTab({ Name, Icon, Desc })` -> sub tab; `tab:SelectSubTab(subOrNameOrIndex)`
+- `tab:CreateGroupbox({ Name, Side = "Left" or "Right", Icon, Collapsed, PopOut })`; also `tab:AddLeftGroupbox(name, icon)` and `tab:AddRightGroupbox(name, icon)`
+- Groupbox methods: `SetCollapsed(bool)`, `Collapse`, `Expand`, `IsCollapsed`, `SetTitle`, `SetVisible`, `PopOut`, `Dock`, `Destroy`
+- `tab:CreateTabbox({ Name, Side })`, then `box:AddTab(name, icon)` -> page that takes elements
 
 ## Elements
 
-Shared options: `Name`, `Desc`, `Tooltip` (string or `{ Title, Text, Icon }`), `Visible`, `Disabled`, `DependsOn`, `DependsMode` (`"Hide"` default or `"Disable"`). `DependsOn` is a flag name, `{ Flag, Value, Not }`, a list of rules that must all match, or a function.
+Shared options: `Name`, `Desc`, `Tooltip` (string or `{ Title, Text, Icon }`), `Visible`, `Disabled`, `DependsOn`, `DependsMode` (`"Hide"` default, or `"Disable"`). `DependsOn` is a flag name, `{ Flag = "X", Value = "Y", Not = false }`, a list of rules that must all match, or a function returning a boolean.
 
-Shared handle methods: `SetVisible`, `IsVisible`, `SetDisabled`, `IsDisabled`, `SetTooltip`, `GetTooltip`, `SetDependsOn`, `Destroy`.
+Shared methods: `SetVisible`, `IsVisible`, `SetDisabled`, `IsDisabled`, `SetTooltip`, `GetTooltip`, `SetDependsOn`, `Destroy`.
 
 | Constructor | Options | Own methods |
 | --- | --- | --- |
-| `CreateButton` | `Callback`, `Icon`, `Style`, `Confirm` (true or text), `ConfirmTimeout`, `HoldToConfirm` (true or seconds) | `SetText` |
-| `CreateButtonRow(list)` | `{ { Name, Callback, Style = "Primary" or "Danger" } }` | `SetText(index, text)` |
-| `CreateToggle` | `CurrentValue`, `Flag`, `Callback(bool)` | `Set`, `Get` |
-| `CreateSlider` | `Range`, `Increment`, `Suffix`, `CurrentValue`, `Flag`, `Callback(n)`, `OnRelease(n)` | `Set`, `Get` |
+| `CreateButton` | `Callback`, `Icon`, `Style = "Primary"`, `Confirm` (true or text), `ConfirmTimeout`, `HoldToConfirm` (true or seconds) | `SetText(text)` |
+| `CreateButtonRow(list)` | list of `{ Name, Callback, Style = "Primary" or "Danger" }` | `SetText(index, text)` |
+| `CreateToggle` | `CurrentValue`, `Flag`, `Callback(bool)` | `Set(bool, silent)`, `Get` |
+| `CreateSlider` | `Range = { min, max }`, `Increment`, `Suffix`, `CurrentValue`, `Flag`, `Callback(n)`, `OnRelease(n)` | `Set`, `Get` |
 | `CreateStepper` | `Range`, `Increment`, `Suffix`, `CurrentValue`, `Flag`, `Callback(n)` | `Set`, `Get` |
-| `CreateDropdown` | `Options`, `CurrentOption`, `MultipleOptions`, `AllowNone`, `Searchable`, `NoneText`, `MaxRows`, `Flag`, `Callback` | `Set`, `Get`, `SetOptions`, `GetOptions`, `Refresh`, `SetOpen` |
-| `CreateOrderList` | `Items`, `MaxRows`, `Numbered`, `Arrows`, `Flag`, `Callback(order)` | `Set`, `Get`, `Refresh` |
-| `CreateInput` | `PlaceholderText`, `CurrentValue`, `Numeric`, `Icon`, `Flag`, `Callback(value)` | `Set`, `Get` |
-| `CreateKeybind` | `CurrentKeybind`, `Flag`, `Callback(key)`, `OnChanged(key)` | `Set`, `Get` |
+| `CreateDropdown` | `Options`, `CurrentOption`, `MultipleOptions`, `AllowNone`, `Searchable`, `NoneText`, `MaxRows`, `Flag`, `Callback(valueOrList)` | `Set`, `Get`, `SetOptions(list, { KeepSelection = true, Silent = false })`, `GetOptions`, `Refresh(list, keepSelection, silent)`, `SetOpen` |
+| `CreateOrderList` | `Items`, `MaxRows`, `Numbered`, `Arrows`, `Flag`, `Callback(order)` | `Set(order)`, `Get`, `Refresh(items)` |
+| `CreateInput` | `PlaceholderText`, `CurrentValue`, `Numeric` (value is a number), `Icon`, `Flag`, `Callback(value, enterPressed)` | `Set`, `Get` |
+| `CreateKeybind` | `CurrentKeybind` (`"F"` or KeyCode), `Flag`, `Callback(key)` on press, `OnChanged(key)` on rebind | `Set`, `Get` |
 | `CreateColorPicker` | `Color`, `Flag`, `Callback(Color3)` | `Set`, `Get`, `SetOpen` |
-| `CreateLabel` | `Text`, `Color`, `Update`, `UpdateRate` | `Set`, `Get`, `SetColor` |
+| `CreateLabel` | `Text` (or a plain string), `Color`, `Update`, `UpdateRate` | `Set`, `Get`, `SetColor` |
 | `CreateParagraph` | `Title`, `Content` | `Set(content)` |
 | `CreateSection(text)` | a string | `Set` |
 | `CreateDivider` | `Text` | `Set` |
-| `CreateStatus` | `Value`, `Style` (Plain, Row, Badge, Dot, Bar, Stat), `Tone`, `Color`, `Max`, `Prefix`, `Suffix`, `Pin`, `Update`, `UpdateRate` | `Set`, `Get`, `SetColor`, `SetName`, `SetTone` |
-| `CreateStatuses(list, shared)` | names or option tables | returns statuses keyed by name |
-| `CreateStatusList` | `Rows`, `MaxRows`, `EmptyText`, `Update`, `UpdateRate` | `Set(rows)`, `Get`, `Clear`, `SetName`, `SetUpdateRate` |
-| `CreateProgress` | `CurrentValue` (0 to 1), `Color`, `TextColor`, `Format` | `Set`, `Get`, `SetColor`, `SetTextColor` |
-| `CreateTable` (also `CreateLeaderboard`) | `Columns`, `Rows`, `Rank`, `SortBy`, `MaxRows`, `Search`, `Highlight`, `Callback(row, index)`; editable: column `Type`, `OnChanged`, `NewRow`, `AllowAdd`, `AllowRemove`, `Flag` | `SetRows`, `GetRows`, `AddRow`, `UpdateRow`, `RemoveRow`, `Clear`, `Sort`, `SetColumns`, `SetSearch`, `SetMaxRows`, `SetTitle` |
-| `CreateLog` (also `CreateFeed`) | `MaxEntries`, `MaxRows`, `Timestamps`, `TimeFormat`, `EmptyText` | `Push(text, color)`, `Get`, `Clear`, `SetMaxEntries`, `SetTitle` |
-| `CreateImage` | `Image` (asset id, URL, file), `ScaleType`, `Color`, `Height`, `Caption` | `SetImage`, `Get`, `SetCaption`, `SetScaleType`, `SetColor`, `SetTitle` |
+| `CreateStatus` | `Value`, `Style` (`Plain`, `Row`, `Badge`, `Dot`, `Bar`, `Stat`), `Tone`, `Color`, `Max`, `Prefix`, `Suffix`, `Pin`, `Update`, `UpdateRate` | `Set(value, max)`, `Get`, `SetTone`, `SetColor`, `SetName` |
+| `CreateStatuses(names, shared)` | names or option tables, plus shared options | returns statuses keyed by name |
+| `CreateStatusList` | `Rows` (strings or `{ Text, Value, Tone }`), `MaxRows`, `EmptyText`, `Update`, `UpdateRate` | `Set(rows)`, `Get`, `Clear`, `SetName` |
+| `CreateProgress` | `CurrentValue` 0 to 1, `Color`, `TextColor`, `Format(fraction)` | `Set`, `Get`, `SetColor`, `SetTextColor` |
+| `CreateTable` (or `CreateLeaderboard`) | `Columns`, `Rows`, `Rank`, `SortBy`, `MaxRows`, `Search`, `Highlight(row)`, `Callback(row, index)` | `SetRows`, `GetRows`, `AddRow(row)`, `UpdateRow(index, row)`, `RemoveRow(index)`, `Clear`, `Sort(key, descending)`, `SetColumns`, `SetSearch`, `SetTitle` |
+| `CreateLog` (or `CreateFeed`) | `MaxEntries`, `MaxRows`, `Timestamps`, `TimeFormat`, `EmptyText` | `Push(text, color)`, `Get`, `Clear`, `SetMaxEntries`, `SetTitle` |
+| `CreateImage` | `Image` (asset id, URL, file or `"Avatar"`), `Height`, `Caption`, `ScaleType` | `SetImage`, `Get`, `SetCaption`, `SetScaleType`, `SetColor`, `SetTitle` |
+
+Editable tables: give columns a `Type` (`Text`, `Number`, `Toggle`, or `Dropdown` with `Options`) and use `OnChanged(rows)`, `NewRow`, `AllowAdd`, `AllowRemove`, `Flag`.
 
 ## Configs
 
-`CreateConfigManager({ Side })` gives players the whole config UI. From code: `Window:SaveConfig(name)`, `LoadConfig(name)`, `DeleteConfig(name)`, `RenameConfig(old, new)`, `ListConfigs()`, `ResetConfig()`, `ExportConfig(name)`, `ImportConfig(code, saveAs)`, `SetAutoload(name)`, `LoadAutoload()`, `SetIgnoreFlags(list)`, `OnConfigChanged(fn)`. Values for flags that do not exist yet are kept and applied when the element is created.
+`CreateConfigManager({ Side })` is the player-facing UI. From code: `SaveConfig(name)`, `LoadConfig(name)`, `DeleteConfig(name)`, `RenameConfig(old, new)`, `ListConfigs()`, `ResetConfig()`, `ExportConfig(name)`, `ImportConfig(code, saveAs)`, `SetAutoload(name)`, `GetAutoload()`, `LoadAutoload()`, `SetIgnoreFlags(list)`, `OnConfigChanged(fn)` (returns a disconnect function). All are `Window:` methods. Saving, loading and deleting return `ok, err`. Loaded values are applied on separate threads, so wait briefly before reading them back.
 
 ## Themes
 
-`Library:SetTheme(nameOrColorTable)`. One preset is built in: `Messa`. `Library:RegisterTheme(name, colors)` adds your own. Colour keys: `Background`, `Surface`, `Surface2`, `Surface3`, `Stroke`, `StrokeHover`, `Accent`, `AccentDark`, `Text`, `Muted`, `Success`, `Warning`, `Error`.
+One theme is built in: `Messa`. `Library:RegisterTheme(name, colors)` adds another from any of `Background`, `Surface`, `Surface2`, `Surface3`, `Stroke`, `StrokeHover`, `Accent`, `AccentDark`, `Text`, `Muted`, `Success`, `Warning`, `Error` (Color3 or `"#RRGGBB"`); missing keys are taken from the current theme. `Library:SetTheme(nameOrTable)` applies it. `CreateThemeManager({ Side })` lets players edit colours and layout.
 
-Coloured text: any colour key works as a tag, for example `<Success>Online</Success>`. `Library.Colorize(text, color)` builds it.
+```lua
+Library:RegisterTheme("Orange", { Accent = "#FF8A3D" })
+Library:SetTheme("Orange")
+```
 
-Windows from `CreateMessaHubWindow` also have `SetBackgroundStyle({ Source, Transparency, Tint, ScaleType, TileSize, Dim })`, `GetBackgroundStyle`, `GetAppearance`, `ExportAppearance`, `ApplyAppearance(tableOrJson)` and `CreateAppearanceTab`.
+Colour keys also work as rich text tags: `<Success>Online</Success>`. `Library.Colorize(text, color)` builds the tag.
+
+Windows from `CreateMessaHubWindow` also have:
+
+- `SetBackgroundStyle({ Source, Transparency, Tint, ScaleType, TileSize, Dim })`. `Source` is an asset id, URL, file, `"None"`, or one of Deep Violet, Blood Red, Cyanic, Amber Glow, Bloomings, Lavender Pink.
+- `GetBackgroundStyle()`, `GetAppearance()`, `ExportAppearance()`, `ApplyAppearance(tableOrJson)`, `CreateAppearanceTab({ Name, Icon })`.
 
 ## Fonts and icons
 
-`Library:LoadFont({ Name = "ValleySans" })` before creating the window (needs `writefile`, `isfile`, `getcustomasset`). Icons are Lucide names such as `"zap"`, or an asset id. `Library:PreloadIcons()` fetches the icon set early.
+`Library:LoadFont({ Name = "ValleySans" })` before creating the window (needs `writefile`, `isfile`, `getcustomasset`). Icons are Lucide names such as `"zap"`, or an asset id. `Library:PreloadIcons()` fetches the set early.

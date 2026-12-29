@@ -1,61 +1,83 @@
--- Messa Hub UI test script. It only touches the UI, never the game.
--- Run it, press "Run self-test" on the Test tab, then try the other controls by hand.
+-- Messa Hub UI example. It only drives the UI and never touches the game.
+-- Run it, open the Test tab and press "Run self-test", then try the rest by hand.
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/Source.lua"))()
 
 local Window = Library:CreateMessaHubWindow({
-    Name = "Messa Hub Test",
+    Name = "Messa Hub",
     LoadingSubtitle = "Example",
     ToggleUIKeybind = "RightControl",
     ConfigurationSaving = { Enabled = true, FolderName = "MessaHubExample" },
     ToggleButton = { Platform = "Both" },
+    Home = {
+        Features = { "Every control", "Built-in self-test", "Configs and themes" },
+    },
 })
 
-local Controls = Window:CreateTab({ Name = "Controls", Icon = "sliders-horizontal" })
-local Input = Controls:CreateGroupbox({ Name = "Input", Side = "Left" })
-local Output = Controls:CreateGroupbox({ Name = "Activity", Side = "Right" })
+local running = true
+local Activity -- the log on the Controls tab
 
-local Log = Output:CreateLog({ Name = "Callbacks", MaxEntries = 100, MaxRows = 14 })
-local function report(name)
+local function record(name)
     return function(value)
         if type(value) == "table" then
             value = table.concat(value, ", ")
         end
-        Log:Push(name .. ": " .. tostring(value))
+        Activity:Push(name .. ": " .. tostring(value))
     end
 end
 
-local Toggle = Input:CreateToggle({ Name = "Toggle", Desc = "Also reveals the option below", Flag = "ExToggle", CurrentValue = false, Callback = report("Toggle") })
-Input:CreateToggle({ Name = "Depends on Toggle", Flag = "ExDependent", DependsOn = "ExToggle", Callback = report("Dependent") })
-local Slider = Input:CreateSlider({ Name = "Slider", Range = { 0, 100 }, Increment = 5, CurrentValue = 25, Suffix = "%", Flag = "ExSlider", Callback = report("Slider") })
-local Stepper = Input:CreateStepper({ Name = "Stepper", Range = { 0, 10 }, Increment = 1, CurrentValue = 3, Flag = "ExStepper", Callback = report("Stepper") })
-local Dropdown = Input:CreateDropdown({ Name = "Dropdown", Options = { "Apple", "Banana", "Cherry" }, CurrentOption = "Apple", Flag = "ExDropdown", Callback = report("Dropdown") })
-Input:CreateDropdown({ Name = "Multi dropdown", Options = { "Red", "Green", "Blue" }, MultipleOptions = true, Flag = "ExMulti", Callback = report("Multi") })
-Input:CreateOrderList({ Name = "Order list", Items = { "First", "Second", "Third" }, Flag = "ExOrder", Callback = report("Order") })
-local TextBox = Input:CreateInput({ Name = "Text input", PlaceholderText = "Type something", Flag = "ExText", Callback = report("Input") })
-local Keybind = Input:CreateKeybind({ Name = "Keybind", CurrentKeybind = "F", Flag = "ExKey", Callback = function() Log:Push("Keybind pressed") end })
-local Picker = Input:CreateColorPicker({ Name = "Color picker", Color = Color3.fromRGB(255, 75, 154), Flag = "ExColor", Callback = function(color) Log:Push("Color: #" .. color:ToHex()) end })
-Input:CreateButton({ Name = "Button", Callback = function() Log:Push("Button clicked") end })
-Input:CreateButton({ Name = "Confirm button", Confirm = true, Callback = function() Log:Push("Confirmed") end })
-Input:CreateButton({ Name = "Hold button", HoldToConfirm = 1, Callback = function() Log:Push("Held for 1 second") end })
-Input:CreateButtonRow({
-    { Name = "Notify", Callback = function() Window:Notify({ Title = "Notification", Content = "It works", Type = "Success", Duration = 4 }) end },
-    { Name = "Confirm", Callback = function() Window:Confirm({ Title = "Are you sure?", Content = "This is only a test", Callback = report("Confirm dialog") }) end },
+-- Controls ------------------------------------------------------------------
+
+local Controls = Window:CreateTab({ Name = "Controls", Icon = "sliders-horizontal", Desc = "Everything you can press" })
+local Basic = Controls:CreateSubTab({ Name = "Basic", Icon = "toggle-left" })
+local Pickers = Controls:CreateSubTab({ Name = "Pickers", Icon = "list" })
+
+local Switches = Basic:CreateGroupbox({ Name = "Switches", Side = "Left" })
+Activity = Basic:CreateGroupbox({ Name = "Activity", Side = "Right" }):CreateLog({ Name = "Callbacks", MaxEntries = 100, MaxRows = 14, Timestamps = true })
+
+local Toggle = Switches:CreateToggle({ Name = "Toggle", Desc = "Reveals the option below", Flag = "ExToggle", CurrentValue = false, Callback = record("Toggle") })
+Switches:CreateToggle({ Name = "Only with Toggle on", Flag = "ExDependent", DependsOn = "ExToggle", Callback = record("Dependent") })
+local Slider = Switches:CreateSlider({ Name = "Slider", Range = { 0, 100 }, Increment = 5, CurrentValue = 25, Suffix = "%", Flag = "ExSlider", Callback = record("Slider") })
+local Stepper = Switches:CreateStepper({ Name = "Stepper", Range = { 0, 10 }, Increment = 1, CurrentValue = 3, Flag = "ExStepper", Callback = record("Stepper") })
+Switches:CreateButton({ Name = "Button", Callback = function() Activity:Push("Button clicked") end })
+Switches:CreateButton({ Name = "Click twice", Confirm = true, Callback = function() Activity:Push("Confirmed") end })
+Switches:CreateButton({ Name = "Hold", HoldToConfirm = 1, Callback = function() Activity:Push("Held for one second") end })
+Switches:CreateButtonRow({
+    { Name = "Notify", Callback = function()
+        Window:Notify({ Title = "Messa Hub", Content = "Notifications work", Type = "Success", Duration = 4 })
+    end },
+    { Name = "Confirm", Callback = function()
+        Window:Confirm({ Title = "Are you sure?", Content = "This is only a test", ConfirmText = "Yes",
+            Callback = function() Activity:Push("Confirm: yes") end })
+    end },
     { Name = "Dialog", Style = "Danger", Callback = function()
         Window:Dialog({ Title = "Dialog", Content = "Pick one", Buttons = {
-            { Name = "Yes", Callback = function() Log:Push("Dialog: yes") end },
-            { Name = "No", Callback = function() Log:Push("Dialog: no") end },
+            { Name = "First", Callback = function() Activity:Push("Dialog: first") end },
+            { Name = "Second", Callback = function() Activity:Push("Dialog: second") end },
         } })
     end },
 })
 
-local Display = Window:CreateTab({ Name = "Display", Icon = "layout-grid" })
+local Lists = Pickers:CreateGroupbox({ Name = "Lists", Side = "Left" })
+local Values = Pickers:CreateGroupbox({ Name = "Values", Side = "Right" })
+local Dropdown = Lists:CreateDropdown({ Name = "Dropdown", Options = { "Apple", "Banana", "Cherry" }, CurrentOption = "Apple", Flag = "ExDropdown", Callback = record("Dropdown") })
+local Multi = Lists:CreateDropdown({ Name = "Multi select", Options = { "Red", "Green", "Blue" }, MultipleOptions = true, Flag = "ExMulti", Callback = record("Multi") })
+Lists:CreateOrderList({ Name = "Priority", Items = { "First", "Second", "Third" }, Flag = "ExOrder", Callback = record("Priority") })
+local TextBox = Values:CreateInput({ Name = "Text", PlaceholderText = "Type something", Flag = "ExText", Callback = record("Text") })
+local Number = Values:CreateInput({ Name = "Number", PlaceholderText = "0", Numeric = true, Flag = "ExNumber", Callback = record("Number") })
+local Keybind = Values:CreateKeybind({ Name = "Keybind", CurrentKeybind = "F", Flag = "ExKey", Callback = function() Activity:Push("Keybind pressed") end })
+local Picker = Values:CreateColorPicker({ Name = "Color", Color = Color3.fromRGB(122, 142, 255), Flag = "ExColor",
+    Callback = function(color) Activity:Push("Color: #" .. color:ToHex()) end })
+
+-- Display -------------------------------------------------------------------
+
+local Display = Window:CreateTab({ Name = "Display", Icon = "layout-grid", Desc = "Text, live values and data" })
 local Info = Display:CreateSubTab({ Name = "Info", Icon = "info" })
 local Data = Display:CreateSubTab({ Name = "Data", Icon = "table" })
 
 local Text = Info:CreateGroupbox({ Name = "Text", Side = "Left" })
 Text:CreateSection("Section")
 Text:CreateLabel({ Text = "A <Accent>coloured</Accent> label" })
-Text:CreateParagraph({ Title = "Paragraph", Content = "A longer piece of text that should wrap onto a second line without being cut off." })
+Text:CreateParagraph({ Title = "Paragraph", Content = "A longer piece of text that wraps onto a second line without being cut off." })
 Text:CreateDivider({ Text = "Divider" })
 Text:CreateImage({ Image = "Avatar", Height = 90, Caption = "Your avatar" })
 
@@ -64,19 +86,33 @@ local started = os.clock()
 Live:CreateStatus({ Name = "Uptime", Style = "Row", Pin = true, Update = function()
     return string.format("%ds", math.floor(os.clock() - started))
 end })
-Live:CreateStatuses({ "Coins", "Level" })
-Live:CreateStatusList({ Name = "Status list", Rows = { { Text = "Server", Value = "Online", Tone = "Success" }, "A plain row" } })
-local Progress = Live:CreateProgress({ Name = "Progress", CurrentValue = 0.35 })
+local Badge = Live:CreateStatus({ Name = "State", Style = "Badge", Value = "Idle", Tone = "Muted" })
+Live:CreateStatuses({ "Coins", "Level" }, { Style = "Stat", Value = 0 })
+Live:CreateStatusList({ Name = "Server", Rows = { { Text = "Status", Value = "Online", Tone = "Success" }, "A plain row" } })
+local Progress = Live:CreateProgress({ Name = "Progress", CurrentValue = 0 })
 
 local Table = Data:CreateGroupbox({ Name = "Table", Side = "Left" }):CreateTable({
     Name = "Players",
     Columns = { "Name", "Score" },
     Rows = { { "Alpha", 30 }, { "Bravo", 10 }, { "Charlie", 20 } },
+    Rank = true,
+    Callback = function(row) Activity:Push("Picked " .. tostring(row[1])) end,
 })
 
-local TestTab = Window:CreateTab({ Name = "Test", Icon = "check" })
-local Results = TestTab:CreateGroupbox({ Name = "Results", Side = "Right" }):CreateLog({ Name = "Self-test", MaxEntries = 60, MaxRows = 18 })
+task.spawn(function()
+    local value = 0
+    while running do
+        value = (value + 0.05) % 1.05
+        Progress:Set(math.min(value, 1))
+        task.wait(0.25)
+    end
+end)
+
+-- Test ----------------------------------------------------------------------
+
+local TestTab = Window:CreateTab({ Name = "Test", Icon = "check", Desc = "Automatic checks" })
 local Actions = TestTab:CreateGroupbox({ Name = "Actions", Side = "Left" })
+local Results = TestTab:CreateGroupbox({ Name = "Results", Side = "Right" }):CreateLog({ Name = "Self-test", MaxEntries = 60, MaxRows = 20 })
 
 local function selfTest()
     Results:Clear()
@@ -95,29 +131,35 @@ local function selfTest()
     end
 
     check("toggle", function() Toggle:Set(true) return Toggle:Get() == true end)
+    check("silent set", function() Toggle:Set(false, true) return Toggle:Get() == false end)
     check("slider", function() Slider:Set(70) return Slider:Get() == 70 end)
     check("stepper", function() Stepper:Set(7) return Stepper:Get() == 7 end)
     check("dropdown", function() Dropdown:Set("Cherry") return Dropdown:Get() == "Cherry" end)
-    check("input", function() TextBox:Set("hello") return TextBox:Get() == "hello" end)
+    check("multi select", function() Multi:Set({ "Red", "Blue" }) return #Multi:Get() == 2 end)
+    check("new options", function() Dropdown:SetOptions({ "Cherry", "Date" }) return Dropdown:Get() == "Cherry" end)
+    check("text input", function() TextBox:Set("hello") return TextBox:Get() == "hello" end)
+    check("number input", function() Number:Set(42) return Number:Get() == 42 end)
     check("keybind", function() Keybind:Set(Enum.KeyCode.G) return Keybind:Get() == Enum.KeyCode.G end)
     check("color picker", function() Picker:Set(Color3.fromRGB(0, 255, 0)) return Picker:Get():ToHex():lower() == "00ff00" end)
-    check("progress", function() Progress:Set(0.8) return math.abs(Progress:Get() - 0.8) < 0.001 end)
-    check("table add row", function()
+    check("status", function() Badge:Set("Testing") return Badge:Get() == "Testing" end)
+    check("table", function()
         local before = #Table:GetRows()
         Table:AddRow({ "Delta", 40 })
-        return #Table:GetRows() == before + 1
+        local added = #Table:GetRows() == before + 1
+        Table:RemoveRow(before + 1)
+        return added and #Table:GetRows() == before
     end)
     check("flags", function() return Library.Flags.ExSlider == Slider end)
-    check("theme switch", function()
-        return Library:RegisterTheme("Test", { Accent = "#FF8A3D" }) and Library:SetTheme("Test") and Library:SetTheme("Messa")
+    check("custom theme", function()
+        return Library:RegisterTheme("Example", { Accent = "#FF8A3D" }) and Library:SetTheme("Example") and Library:SetTheme("Messa")
     end)
 
     if type(writefile) == "function" and type(readfile) == "function" then
         check("config save and load", function()
             Slider:Set(40)
-            assert(Window:SaveConfig("selftest"), "save failed")
+            assert(Window:SaveConfig("selftest"))
             Slider:Set(90)
-            assert(Window:LoadConfig("selftest"), "load failed")
+            assert(Window:LoadConfig("selftest"))
             task.wait(0.5)
             local restored = Slider:Get() == 40
             Window:DeleteConfig("selftest")
@@ -132,10 +174,15 @@ local function selfTest()
     Window:Notify({ Title = "Self-test", Content = summary, Type = failed == 0 and "Success" or "Error", Duration = 6 })
 end
 
-Actions:CreateButton({ Name = "Run self-test", Desc = "Changes the controls and reads them back", Style = "Primary", Callback = function() task.spawn(selfTest) end })
-Actions:CreateButton({ Name = "Unload", Style = "Danger", Callback = function() Window:Destroy() end })
+Actions:CreateButton({ Name = "Run self-test", Desc = "Changes the controls and reads them back", Style = "Primary",
+    Callback = function() task.spawn(selfTest) end })
+Actions:CreateButton({ Name = "Minimize", Callback = function() Window:Minimize() end })
+Actions:CreateButton({ Name = "Unload", Style = "Danger", Confirm = true, Callback = function()
+    running = false
+    Window:Destroy()
+end })
 
-local Settings = Window:CreateTab({ Name = "Settings", Icon = "settings" })
+local Settings = Window:CreateTab({ Name = "Settings", Icon = "settings", Desc = "Configs and look" })
 Settings:CreateConfigManager({ Side = "Left" })
 Settings:CreateThemeManager({ Side = "Right" })
 
