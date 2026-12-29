@@ -87,6 +87,10 @@ Window:SetLoadingProgress(1, "Ready") -- the window opens
 
 If there is no call for 60 seconds the window opens anyway. `Window:PlayLoader()` replays the animation over the open window.
 
+## Unload
+
+The power button next to minimize asks, then removes the hub and switches its toggles off. `Window:Unload()` does the same from code. Put your own cleanup in `OnUnload`, or hide the button with `UnloadButton = false`.
+
 ## Flags
 
 A control with a `Flag` is saved in configs and reachable from anywhere:

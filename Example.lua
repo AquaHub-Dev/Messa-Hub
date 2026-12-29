@@ -2,6 +2,8 @@
 -- Run it, open the Test tab and press "Run self-test", then try the rest by hand.
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/Source.lua"))()
 
+local running = true
+
 local Window = Library:CreateFeatherHubWindow({
     Name = "Feather Hub",
     LoadingSubtitle = "Example",
@@ -11,6 +13,7 @@ local Window = Library:CreateFeatherHubWindow({
         FolderName = "FeatherHubExample",
     },
     ToggleButton = { Platform = "Both" },
+    OnUnload = function() running = false end, -- the power button, or Unload on the Test tab
     Loading = { Steps = { "Preparing interface", "Loading icons", "Almost there" } },
     Backdrop = { Weather = "Feathers", Mode = "UI" }, -- the default; Settings > Menu changes it
     Home = {
@@ -18,7 +21,7 @@ local Window = Library:CreateFeatherHubWindow({
         Features = { "Every control", "Built-in self-test", "Configs and themes" },
         Pages = {
             { Name = "Changelog", Icon = "scroll-text", Entries = {
-                { Title = "Loading screen", Changes = { "Logo and feather fill up with a percentage", "Scripts can drive the progress themselves", "Replay it from the Test tab" } },
+                { Title = "Loading screen", Changes = { "See-through, so the game shows behind it", "Power button in the header unloads the hub", "Logo and feather fill up with a percentage", "Scripts can drive the progress themselves", "Replay it from the Test tab" } },
                 { Title = "Look", Changes = { "Falling feathers with depth and wind", "Panels turn to glass so you can see them", "Sidebar has its own colour" } },
                 { Title = "Key window", Changes = { "New Feather Hub key screen on the Test tab" } },
                 { Title = "Configs", Changes = { "ConfigurationSaving.Enabled = false now turns saving off" } },
@@ -28,7 +31,6 @@ local Window = Library:CreateFeatherHubWindow({
     },
 })
 
-local running = true
 local Activity -- the log on the Controls tab
 
 local function record(name)
@@ -213,6 +215,7 @@ local function selfTest()
     check("loading progress is ignored after load", function()
         return Window:SetLoadingProgress(0.5, "Self-test") == false
     end)
+    check("unload button", function() return Window.UnloadButton ~= nil and Window.Unload == Window.Destroy end)
     check("one loading screen at a time", function()
         local first = Window:PlayLoader()
         return first ~= false and Window:PlayLoader() == false
@@ -244,7 +247,6 @@ end })
 Actions:CreateButton({ Name = "Replay loading screen", Callback = function() Window:PlayLoader() end })
 Actions:CreateButton({ Name = "Minimize", Callback = function() Window:Minimize() end })
 Actions:CreateButton({ Name = "Unload", Style = "Danger", Confirm = true, Callback = function()
-    running = false
     Window:Destroy()
 end })
 

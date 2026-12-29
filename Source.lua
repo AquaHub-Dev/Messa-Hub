@@ -4552,6 +4552,7 @@ function Library.Window(_, opts)
         _hideAvatar = false,
         Title = opts.Title or "Feather Hub",
         _logoIcon = opts.Icon or Assets.Logo,
+        _onUnload = opts.OnUnload,
         _sessionStart = os.clock(),
         _islandLocked = opts.IslandDraggable == false,
     }, Window)
@@ -4879,6 +4880,9 @@ function Library.Window(_, opts)
         self:Minimize()
     end)
     self.MinimizeButton = minimizeButton
+    if opts.UnloadButton ~= false then
+        self:_buildUnloadButton(content, minimizeButton)
+    end
 
     if opts.Search ~= false then
         self:_buildSearch(content)
@@ -6007,13 +6011,18 @@ function Window:_showLoader(opts)
         Position = UDim2.new(0.5, 0, 0.5, 10),
         Size = UDim2.fromOffset(WIDTH, HEIGHT),
         BackgroundColor3 = Theme.Background,
+        -- Clear, so the game shows behind the logo. Only the prompt cards
+        -- need something solid to sit on.
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         GroupTransparency = 1,
         ZIndex = 10,
         Parent = gui,
     })
+    local solid = false
     local loaderCorner = corner(loader, UDim.new(0, 12))
     local loaderStroke = stroke(loader, Theme.Stroke, 1)
+    loaderStroke.Transparency = 1
     local loaderScale = create("UIScale", { Scale = 0.97, Parent = loader })
     local loaderShadow = create("ImageLabel", {
         Position = UDim2.fromOffset(-25, -25),
@@ -6041,6 +6050,9 @@ function Window:_showLoader(opts)
         props.Size = UDim2.new(1, -PAD * 2, 0, height)
         props.TextXAlignment = Enum.TextXAlignment.Center
         props.Parent = content
+        -- An outline keeps it readable over a bright game.
+        props.TextStrokeColor3 = Color3.new(0, 0, 0)
+        props.TextStrokeTransparency = props.TextTransparency == 1 and 1 or 0.4
         return label(props)
     end
     line(PAD - 2, 18, {
@@ -6146,8 +6158,8 @@ function Window:_showLoader(opts)
         statusShown, statusSpare = statusSpare, statusShown
         statusShown.Text = text
         statusShown.Position = UDim2.fromOffset(PAD, STATUS_Y + 5)
-        tween(statusShown, { TextTransparency = 0, Position = UDim2.fromOffset(PAD, STATUS_Y) }, 0.25)
-        tween(statusSpare, { TextTransparency = 1 }, 0.18)
+        tween(statusShown, { TextTransparency = 0, TextStrokeTransparency = 0.4, Position = UDim2.fromOffset(PAD, STATUS_Y) }, 0.25)
+        tween(statusSpare, { TextTransparency = 1, TextStrokeTransparency = 1 }, 0.18)
     end
 
     -- Opacity of a layer, written only when it moved enough to see.
@@ -6219,7 +6231,6 @@ function Window:_showLoader(opts)
 
     tween(loader, { GroupTransparency = 0, Position = UDim2.fromScale(0.5, 0.5) }, 0.45, Enum.EasingStyle.Quint)
     tween(loaderScale, { Scale = 1 }, 0.45, Enum.EasingStyle.Quint)
-    tween(loaderShadow, { ImageTransparency = 0.55 }, 0.4)
 
     local lucideReady = false
     task.spawn(function()
@@ -6298,6 +6309,19 @@ function Window:_showLoader(opts)
             tween(loaderStroke, { Transparency = 1 }, 0.2)
             tween(loaderShadow, { ImageTransparency = 1 }, 0.2)
             close()
+            task.delay(0.3, function()
+                if not self._destroyed then
+                    self:Toggle(true)
+                end
+            end)
+            return
+        end
+
+        if not solid then
+            task.delay(0.18, function()
+                self:_playIntro()
+            end)
+            close()
             return
         end
 
@@ -6323,7 +6347,11 @@ function Window:_showLoader(opts)
     -- way to one card at a time, each with Exit and Continue, before the
     -- window opens.
     local function hideBar()
+        solid = true
         tween(content, { GroupTransparency = 1 }, 0.18)
+        tween(loader, { BackgroundTransparency = 0 }, 0.25)
+        tween(loaderStroke, { Transparency = 0 }, 0.25)
+        tween(loaderShadow, { ImageTransparency = 0.55 }, 0.4)
     end
 
     local function showCard(info, onContinue)
@@ -6709,6 +6737,8 @@ function Window:PlayLoader()
     end
     local opts = table.clone(self._loaderOpts)
     opts._prompts, opts._manual, opts._preview = nil, nil, true
+    -- The loader is see-through, so the window steps aside while it plays.
+    self:Toggle(false)
     self:_showLoader(opts)
     return true
 end
@@ -14527,9 +14557,55 @@ function Window:_resetSearch()
     end
 end
 
+-- The power button in the header corner. It takes the corner spot and moves
+-- minimize one place left; a click asks before unloading.
+function Window:_buildUnloadButton(content, minimizeButton)
+    local button = create("TextButton", {
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -14, 0, 14),
+        Size = UDim2.fromOffset(34, 34),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 5,
+        Parent = content,
+    })
+    button:SetAttribute("NoDrag", true)
+    local glyph = create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(20, 20),
+        BackgroundTransparency = 1,
+        ImageColor3 = Theme.Muted,
+        ScaleType = Enum.ScaleType.Fit,
+        Parent = button,
+    })
+    applyIcon(glyph, "power")
+    button.MouseEnter:Connect(function()
+        tween(glyph, { ImageColor3 = Theme.Text }, 0.2)
+    end)
+    button.MouseLeave:Connect(function()
+        tween(glyph, { ImageColor3 = Theme.Muted }, 0.25)
+    end)
+    button.MouseButton1Click:Connect(function()
+        self:Confirm({
+            Title = "Unload?",
+            Content = "This closes the menu and turns its toggles off.",
+            ConfirmText = "Unload",
+            Callback = function()
+                self:Destroy()
+            end,
+        })
+    end)
+    self.UnloadButton = button
+    self._headerExtra = 38
+    minimizeButton.Position = UDim2.new(1, -14 - self._headerExtra, 0, 14)
+end
+
 -- Page titles stop short of the search box and close button.
 function Window:_fitTitle(tab)
     local right = self.SearchBox and (self._searchWidth or SEARCH_WIDTH) + 72 or 56
+    right += self._headerExtra or 0
     local reserve = tab._titleX + right
     tab._title.Size = UDim2.new(1, -reserve, 0, 24)
     if tab._desc then
@@ -14542,7 +14618,7 @@ function Window:_buildSearch(content)
     -- inset left and a clear button that only shows while there is text.
     local holder = create("Frame", {
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -56, 0, 14),
+        Position = UDim2.new(1, -56 - (self._headerExtra or 0), 0, 14),
         Size = UDim2.fromOffset(SEARCH_WIDTH, 34),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -19926,6 +20002,15 @@ function Window:Destroy()
         if element._window == self and element._type == "Toggle" and element.Value == true then
             task.spawn(pcall, element.Set, element, false)
         end
+    end
+    -- Lets the script stop its own loops and undo what it changed.
+    if type(self._onUnload) == "function" then
+        task.spawn(function()
+            local ok, err = pcall(self._onUnload)
+            if not ok then
+                warn("[FeatherHub] OnUnload failed: " .. tostring(err))
+            end
+        end)
     end
     local registry = Library._registry()
     if registry and registry[self._registryKey] == self then

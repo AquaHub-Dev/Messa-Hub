@@ -58,6 +58,8 @@ Window:LoadAutoload()
 
 | Option | Meaning |
 | --- | --- |
+| `OnUnload` | Function run once when the window is destroyed (power button, `Destroy()`/`Unload()`, or running the script again). Stop loops and undo changes here |
+| `UnloadButton` | `false` hides the header power button. It asks before unloading |
 | `Name`, `LoadingSubtitle` | Title (default `Feather Hub`) and subtitle |
 | `ToggleUIKeybind` | KeyCode name or `Enum.KeyCode`, default RightControl |
 | `ConfigurationSaving` | `{ FolderName, FileName }`. Default folder `FeatherHubConfigs`. `Enabled = false` turns configs off: saving, loading, deleting and autoload return `false` |
@@ -98,6 +100,8 @@ Window methods:
 - Other: `SetKeybind(Enum.KeyCode)`, `CopyToClipboard(text)`, `Rejoin()`, `ServerHop()`, `JoinLowestServer()`.
 
 ## Loading screen
+
+The loading screen has no background panel; the game shows behind the logo. Only prompt cards are solid.
 
 The Feather Hub hexagon logo and feather fill with colour as loading progresses, with a percentage underneath and one status line for the current step. By default it follows `Duration` (1.6 seconds) and waits at 90% until icons have loaded.
 
