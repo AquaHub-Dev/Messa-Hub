@@ -57,7 +57,7 @@ Text:CreateSection("Section")
 Text:CreateLabel({ Text = "A <Accent>coloured</Accent> label" })
 Text:CreateParagraph({ Title = "Paragraph", Content = "A longer piece of text that should wrap onto a second line without being cut off." })
 Text:CreateDivider({ Text = "Divider" })
-Text:CreateImage({ Image = "rbxassetid://103859712365480", Height = 90, Caption = "Image" })
+Text:CreateImage({ Image = "Avatar", Height = 90, Caption = "Your avatar" })
 
 local Live = Info:CreateGroupbox({ Name = "Live", Side = "Right" })
 local started = os.clock()
@@ -109,7 +109,7 @@ local function selfTest()
     end)
     check("flags", function() return Library.Flags.ExSlider == Slider end)
     check("theme switch", function()
-        return Library:SetTheme("Midnight") and Library:SetTheme("Null Fire")
+        return Library:RegisterTheme("Test", { Accent = "#FF8A3D" }) and Library:SetTheme("Test") and Library:SetTheme("Messa")
     end)
 
     if type(writefile) == "function" and type(readfile) == "function" then

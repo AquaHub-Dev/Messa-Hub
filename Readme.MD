@@ -1,6 +1,6 @@
 # Messa Hub UI
 
-A single-file Roblox UI library for executor scripts. It was formerly called KawiXD.
+A single-file Roblox UI library for executor scripts.
 
 You get a window with sidebar tabs, sub tabs and two-column groupboxes, the usual controls, search, a Home tab, notifications, saved configs, live themes and a draggable Dynamic Island when minimized.
 
@@ -81,14 +81,11 @@ Set your own `FolderName`. Without one, configs go in a folder called `MessaHub`
 ## Themes
 
 ```lua
-Library:SetTheme("Midnight")
+Library:RegisterTheme("Mine", { Accent = "#FF8A3D" })
+Library:SetTheme("Mine")
 ```
 
-Windows made with `CreateMessaHubWindow` start on `Null Fire`. `Tab:CreateThemeManager({ Side = "Right" })` lets players pick their own.
-
-## Coming from KawiXD
-
-`CreateKawiXDWindow` and `CreateNullFireWindow` still work. The default config folder changed from `KawiXD` to `MessaHub`, so if your script never set `FolderName`, set `FolderName = "KawiXD"` to keep players' saved configs.
+Windows made with `CreateMessaHubWindow` start on `Messa`, the built-in theme. `Tab:CreateThemeManager({ Side = "Right" })` lets players pick their own.
 
 ## What it downloads
 

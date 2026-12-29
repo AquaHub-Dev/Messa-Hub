@@ -1,6 +1,6 @@
 # Messa Hub UI
 
-> Messa Hub UI (formerly KawiXD) is a single-file Luau UI library for Roblox executor scripts, based on Airflow UI. It gives a window with sidebar tabs, sub tabs, two-column groupboxes, controls, search, a Home tab, notifications, dialogs, saved configs, themes and a draggable Dynamic Island when minimized. This file is for language models writing scripts with it. Use only the names listed here. If something is missing, read `Source.lua` instead of guessing.
+> Messa Hub UI is a single-file Luau UI library for Roblox executor scripts, based on Airflow UI. It gives a window with sidebar tabs, sub tabs, two-column groupboxes, controls, search, a Home tab, notifications, dialogs, saved configs, themes and a draggable Dynamic Island when minimized. This file is for language models writing scripts with it. Use only the names listed here. If something is missing, read `Source.lua` instead of guessing.
 
 ## Files
 
@@ -64,7 +64,7 @@ Window:LoadAutoload()
 
 ## Window
 
-`Library:CreateMessaHubWindow(options)` adds the appearance methods. Defaults: `Name = "Messa Hub"`, `Theme = "Null Fire"`, config folder `MessaHub`. `Library:CreateWindow(options)` is the plain version: theme `Midnight`, no appearance methods. Aliases: `CreateKawiXDWindow`, `CreateNullFireWindow`.
+`Library:CreateMessaHubWindow(options)` adds the appearance methods. Defaults: `Name = "Messa Hub"`, `Theme = "Messa"`, config folder `MessaHub`. `Library:CreateWindow(options)` is the plain version: theme `Messa`, no appearance methods.
 
 | Option | Meaning |
 | --- | --- |
@@ -132,7 +132,7 @@ Shared handle methods: `SetVisible`, `IsVisible`, `SetDisabled`, `IsDisabled`, `
 
 ## Themes
 
-`Library:SetTheme(nameOrColorTable)`. Presets: Midnight, Nebula, Synthwave, Sakura, Velvet, Rose, Crimson, Sunset, Amber, Gold, Cyber, Toxic, Matcha, Emerald, Aurora, Ocean, Frost, Abyss, Mono, Halloween, Haunted, Christmas, Valentine, Lunar, Tropical, Dracula, Coffee, Null Fire, Null Ice, Null Mono. `Library:RegisterTheme(name, colors)` adds one. Colour keys: `Background`, `Surface`, `Surface2`, `Surface3`, `Stroke`, `StrokeHover`, `Accent`, `AccentDark`, `Text`, `Muted`, `Success`, `Warning`, `Error`.
+`Library:SetTheme(nameOrColorTable)`. One preset is built in: `Messa`. `Library:RegisterTheme(name, colors)` adds your own. Colour keys: `Background`, `Surface`, `Surface2`, `Surface3`, `Stroke`, `StrokeHover`, `Accent`, `AccentDark`, `Text`, `Muted`, `Success`, `Warning`, `Error`.
 
 Coloured text: any colour key works as a tag, for example `<Success>Online</Success>`. `Library.Colorize(text, color)` builds it.
 
