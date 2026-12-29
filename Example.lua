@@ -9,7 +9,13 @@ local Window = Library:CreateMessaHubWindow({
     ConfigurationSaving = { Enabled = true, FolderName = "MessaHubExample" },
     ToggleButton = { Platform = "Both" },
     Home = {
+        Stats = { "Memory", "Session", "Friends", "FPS", "Ping" },
         Features = { "Every control", "Built-in self-test", "Configs and themes" },
+        Pages = {
+            { Name = "Changelog", Icon = "scroll-text", Entries = {
+                { Title = "Home page", Changes = { "Accurate FPS", "Server buttons ask first", "Greeting by time of day" } },
+            } },
+        },
     },
 })
 

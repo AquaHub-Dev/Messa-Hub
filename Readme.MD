@@ -51,6 +51,23 @@ Window:LoadAutoload()
 
 Your executor needs `loadstring` and `game:HttpGet`. Configs need file functions such as `writefile` and `readfile`.
 
+## Home page
+
+```lua
+local Window = Library:CreateMessaHubWindow({
+    Name = "My Hub",
+    Home = {
+        Stats = { "FPS", "Ping", "Memory", "Session", "Friends" },
+        Discord = "discord.gg/yourcode",
+        Pages = {
+            { Name = "Changelog", Icon = "scroll-text", Entries = {
+                { Title = "v1.1", Changes = { "New Home page", "Server buttons ask first" } },
+            } },
+        },
+    },
+})
+```
+
 ## Flags
 
 A control with a `Flag` is saved in configs and reachable from anywhere:
@@ -80,4 +97,4 @@ The built-in theme is `Messa`.
 
 ## What it downloads
 
-Icons come from [Footagesus/Icons](https://github.com/Footagesus/Icons). `LoadFont` fetches Valley Sans from [HelsinkiTypeStudio/valley-sans](https://github.com/HelsinkiTypeStudio/valley-sans). The Home tab asks `ipinfo.io` for the player's approximate region (`Home = false` removes the tab). Server hopping calls the Roblox servers API.
+Icons come from [Footagesus/Icons](https://github.com/Footagesus/Icons). `LoadFont` fetches Valley Sans from [HelsinkiTypeStudio/valley-sans](https://github.com/HelsinkiTypeStudio/valley-sans). If you add `Region` to the Home stats, it asks `ipinfo.io` for the player's approximate region. Server hopping calls the Roblox servers API.

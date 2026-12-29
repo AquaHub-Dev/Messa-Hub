@@ -74,7 +74,20 @@ Window:LoadAutoload()
 | `Disclaimer` | Text, `{ Title, Text, AcceptText, Block, Remember, Callback }`, or a list |
 | `IslandDraggable`, `MaxNotifications` | Default `true` and 4 |
 
-Home table: `Discord`, `Website`, `Links = { { Title, Text, Icon, Callback } }`, `Features` (list of strings, or `false`), `Pages = { { Name, Icon, Content } }`, `HideName`, `HideAvatar`.
+Home table (all optional):
+
+| Option | Meaning |
+| --- | --- |
+| `Welcome` | Line above the name. Default follows the clock (Good morning, afternoon, evening) |
+| `Tier`, `TierIcon` | Chip text, default `"Free"`; `Tier = false` hides it |
+| `Expiry` | Unix time, text, or a function returning either |
+| `Stats` | Any of `FPS`, `Ping`, `Memory`, `Execs`, `Session`, `Players`, `Friends`, `Executor`, `Game`, `Region`, `Time`, `ServerAge`. Default `{ "Memory", "Execs", "Session", "FPS", "Ping" }` |
+| `StatColors`, `TimeFormat` | `false` stops health colours; `os.date` format for `Time` |
+| `ConfirmTeleport` | Rejoin, Hop and Lowest ask first; `false` teleports at once |
+| `Discord`, `Website`, `Links` | Copy rows; `Links = { { Title, Text, Icon, Callback } }` |
+| `Features` | List of strings, or `false` |
+| `Pages` | `{ { Name, Icon, Content } }`; `Entries = { { Title, Date, Changes } }` makes a changelog |
+| `HideName`, `HideAvatar` | Start with these hidden |
 
 Window methods:
 

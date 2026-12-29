@@ -4313,10 +4313,10 @@ local function executorReport(opts)
         local lowered = string.lower(executor)
         for _, name in ipairs(supported) do
             if string.find(lowered, string.lower(tostring(name)), 1, true) then
-                return executor, true, "Your executor is supported and fully compatible."
+                return executor, true, "Fully supported"
             end
         end
-        return executor, false, "Not on the supported list. Some features may not work."
+        return executor, false, "Not on the supported list"
     end
     local capabilities = {
         { "writefile", writefile },
@@ -4332,9 +4332,9 @@ local function executorReport(opts)
         end
     end
     if #missing == 0 then
-        return executor, true, "Your executor is supported and fully compatible."
+        return executor, true, "Fully supported"
     end
-    return executor, false, "Missing " .. table.concat(missing, ", ") .. ". Some features may not work."
+    return executor, false, "Missing " .. table.concat(missing, ", ")
 end
 
 -- "Don't ask again" on the unsupported executor warning: the executor's
@@ -14965,6 +14965,15 @@ function Window:_homeToggleChip(parent, order, icon, text, initial, callback)
     return chip
 end
 
+local function greeting(hour)
+    if hour >= 5 and hour < 12 then
+        return "Good morning"
+    elseif hour >= 12 and hour < 18 then
+        return "Good afternoon"
+    end
+    return "Good evening"
+end
+
 function Window:_homeProfile(list, opts, order)
     local banner = panelCard(list, 140, order)
     banner.ClipsDescendants = true
@@ -15005,7 +15014,7 @@ function Window:_homeProfile(list, opts, order)
     label({
         Position = UDim2.fromOffset(22, 20),
         Size = textWidth + UDim2.fromOffset(0, 14),
-        Text = string.upper(opts.Welcome or "Welcome back"),
+        Text = string.upper(opts.Welcome or greeting(tonumber(os.date("%H")))),
         TextSize = 12,
         TextColor3 = Theme.Muted,
         Parent = banner,
@@ -15170,8 +15179,13 @@ function Window:_homeGraph(parent, order, icon, title, ceiling, unit)
             low = math.min(low, s)
             sum += s
         end
-        range.Text = ('min <font color="#%s">%d</font>   avg <font color="#%s">%d</font>   max <font color="#%s">%d</font>'):format(
-            Theme.Text:ToHex(), low, Theme.Text:ToHex(), math.floor(sum / #samples + 0.5), Theme.Text:ToHex(), math.max(table.unpack(samples)))
+        local average = math.floor(sum / #samples + 0.5)
+        if cell.AbsoluteSize.X / self.Scale.Scale < 220 then
+            range.Text = ('avg <font color="#%s">%d</font>'):format(Theme.Text:ToHex(), average)
+        else
+            range.Text = ('min <font color="#%s">%d</font>   avg <font color="#%s">%d</font>   max <font color="#%s">%d</font>'):format(
+                Theme.Text:ToHex(), low, Theme.Text:ToHex(), average, Theme.Text:ToHex(), math.max(table.unpack(samples)))
+        end
         local offset = COUNT - #samples
         for index, bar in ipairs(bars) do
             local s = samples[index - offset]
@@ -15263,7 +15277,7 @@ function Window:_homeAction(parent, order, icon, text, callback)
     return button
 end
 
-function Window:_homeGame(parent, order)
+function Window:_homeGame(parent, order, confirm)
     local card = self:_homeCard(parent, order)
     local head = create("Frame", {
         Size = UDim2.new(1, 0, 0, 46),
@@ -15318,15 +15332,25 @@ function Window:_homeGame(parent, order)
         SortOrder = Enum.SortOrder.LayoutOrder,
         Parent = actions,
     })
-    self:_homeAction(actions, 1, "refresh-cw", "Rejoin", function()
+    -- One stray tap would leave the server, so each of these asks first.
+    local function leave(title, content, go)
+        return function()
+            if not confirm then
+                go()
+                return
+            end
+            self:Confirm({ Title = title, Content = content, ConfirmText = "Leave", Callback = go })
+        end
+    end
+    self:_homeAction(actions, 1, "refresh-cw", "Rejoin", leave("Rejoin?", "You will leave and join this server again.", function()
         self:Rejoin()
-    end)
-    self:_homeAction(actions, 2, "shuffle", "Hop", function()
+    end))
+    self:_homeAction(actions, 2, "shuffle", "Hop", leave("Server hop?", "You will leave for a random server.", function()
         self:ServerHop()
-    end)
-    self:_homeAction(actions, 3, "users", "Lowest", function()
+    end))
+    self:_homeAction(actions, 3, "users", "Lowest", leave("Join smallest server?", "You will leave for the server with the fewest players.", function()
         self:JoinLowestServer()
-    end)
+    end))
     self:_homeAction(actions, 4, "copy", "Job ID", function()
         self:CopyToClipboard(game.JobId, "Job ID")
     end)
@@ -15447,7 +15471,7 @@ function Window:_homeLinks(parent, opts, order)
         return nil, function() end
     end
     local card = self:_homeCard(parent, order)
-    self:_homeCaption(card, "Links", 0)
+    self:_homeCaption(card, #links > 0 and "Links" or "Script", 0)
     for index, link in ipairs(links) do
         local action = type(link.Callback) == "function"
         self:_homeLink(card, index, link.Icon or "link", link.Title or "", link.Text or "", action and "arrow-up-right" or "copy", function()
@@ -15561,7 +15585,7 @@ function Window:_homeExecutor(list, opts, order)
     label({
         Size = UDim2.new(0, 0, 1, 0),
         AutomaticSize = Enum.AutomaticSize.X,
-        Text = TOUCH and "Tap the pill or" or "Hide with",
+        Text = TOUCH and "Minimize, then tap the pill to return" or "Hide with",
         TextSize = 12,
         FontFace = Fonts.Regular,
         TextColor3 = Theme.Muted,
@@ -15575,6 +15599,7 @@ function Window:_homeExecutor(list, opts, order)
         BackgroundColor3 = Theme.Surface3,
         BorderSizePixel = 0,
         LayoutOrder = 2,
+        Visible = not TOUCH,
         Parent = hint,
     })
     corner(chip, UDim.new(0, 5))
@@ -15589,6 +15614,17 @@ function Window:_homeExecutor(list, opts, order)
         TextTruncate = Enum.TextTruncate.None,
         Parent = chip,
     })
+    -- The status text takes whatever the hint leaves; when that is too little
+    -- to read, the hint goes.
+    local function fitLine()
+        local scale = self.Scale.Scale
+        local hintWidth = hint.AbsoluteSize.X / scale
+        hint.Visible = line.AbsoluteSize.X / scale - hintWidth >= 220
+        left.Size = UDim2.new(1, hint.Visible and -(hintWidth + 28) or -18, 1, 0)
+    end
+    line:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitLine)
+    hint:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitLine)
+    task.defer(fitLine)
 end
 
 -- Feature list: every control the script adds, grouped by tab, or a list the
@@ -16085,7 +16121,7 @@ function Window:ShowFeatures()
 end
 
 function Window:_homeStats(list, opts, order, tab)
-    local show = opts.Stats or { "Players", "Execs", "Session", "FPS", "Ping" }
+    local show = opts.Stats or { "Memory", "Execs", "Session", "FPS", "Ping" }
     -- FPS and ping get large readouts with a bar history; every other stat
     -- is a small figure in the row under them.
     local card = self:_homeCard(list, order)
@@ -16201,7 +16237,9 @@ function Window:_homeStats(list, opts, order, tab)
 
     local session = values.Session or values.Uptime
     local started = os.clock()
-    local frames = 0
+    -- A refresh is a little over a second apart, and the first one after the
+    -- page was hidden is shorter, so frames are divided by the real interval.
+    local frames, sampledAt = 0, os.clock()
     self:_listen("Render", function()
         frames += 1
     end)
@@ -16214,10 +16252,12 @@ function Window:_homeStats(list, opts, order, tab)
         end
     end
     return function()
-        if values.FPS then
-            sparks.FPS(frames, tinted and Library._healthColor(frames, 50, 30) or Theme.Muted)
+        local elapsed = os.clock() - sampledAt
+        if values.FPS and elapsed >= 0.25 then
+            local fps = math.floor(frames / elapsed + 0.5)
+            sparks.FPS(fps, tinted and Library._healthColor(fps, 50, 30) or Theme.Muted)
         end
-        frames = 0
+        frames, sampledAt = 0, os.clock()
         if values.Ping then
             local ok, ping = pcall(function()
                 return math.floor(LocalPlayer:GetNetworkPing() * 1000)
@@ -16245,7 +16285,7 @@ function Window:_homeStats(list, opts, order, tab)
             tint(values.Memory, ok and Library._healthColor(memory, 1500, 3000, true) or Theme.Text)
         end
     end, function()
-        frames = 0
+        frames, sampledAt = 0, os.clock()
     end
 end
 
@@ -16391,7 +16431,7 @@ function Window:_buildHome(opts)
         return frame
     end
     local leftColumn, rightColumn = column(1), column(2)
-    local refreshGame = self:_homeGame(leftColumn, 1)
+    local refreshGame = self:_homeGame(leftColumn, 1, opts.ConfirmTeleport ~= false)
     local linksCard, refreshFeatures = self:_homeLinks(rightColumn, opts, 1)
     if not linksCard then
         rightColumn:Destroy()
