@@ -87,6 +87,16 @@ Window:SetLoadingProgress(1, "Ready") -- the window opens
 
 If there is no call for 60 seconds the window opens anyway. `Window:PlayLoader()` replays the animation over the open window.
 
+## Key window
+
+Load the library inside `OnSuccess` and the two join up: the pigeon flies off with the key and drops a feather, which lands in the loading screen's logo.
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/KeyExample.lua"))()
+```
+
+The test key is `FEATHER-TEST`. Set `Handoff = false` if `OnSuccess` doesn't open a Feather Hub window.
+
 ## Unload
 
 The power button next to minimize asks, then removes the hub and switches its toggles off. `Window:Unload()` does the same from code. Put your own cleanup in `OnUnload`, or hide the button with `UnloadButton = false`.
@@ -117,6 +127,7 @@ The built-in theme is `Feather`. Change only the left sidebar with `Library:SetT
 | [`Source.lua`](Source.lua) | The library |
 | [`Example.lua`](Example.lua) | Every control, with a self-test |
 | [`KeyUI.lua`](KeyUI.lua) | Feather Hub key window. Options are in `llms.txt` |
+| [`KeyExample.lua`](KeyExample.lua) | Key window leading into the hub |
 | [`llms.txt`](llms.txt) | Full API reference. Give it to an AI assistant so it writes correct code |
 
 ## What it downloads

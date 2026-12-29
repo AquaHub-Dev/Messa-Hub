@@ -23,7 +23,7 @@ local Window = Library:CreateFeatherHubWindow({
             { Name = "Changelog", Icon = "scroll-text", Entries = {
                 { Title = "Loading screen", Changes = { "See-through, so the game shows behind it", "Power button in the header unloads the hub", "Logo and feather fill up with a percentage", "Scripts can drive the progress themselves", "Replay it from the Test tab" } },
                 { Title = "Look", Changes = { "Falling feathers with depth and wind", "Panels turn to glass so you can see them", "Sidebar has its own colour" } },
-                { Title = "Key window", Changes = { "New Feather Hub key screen on the Test tab" } },
+                { Title = "Key window", Changes = { "The pigeon drops a feather into the loading screen (KeyExample.lua)", "New Feather Hub key screen on the Test tab" } },
                 { Title = "Configs", Changes = { "ConfigurationSaving.Enabled = false now turns saving off" } },
                 { Title = "Home page", Changes = { "Accurate FPS", "Server buttons ask first", "Greeting by time of day" } },
             } },
@@ -232,6 +232,7 @@ Actions:CreateButton({ Name = "Open key window", Desc = "Feather Hub key screen.
     local KeyUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/KeyUI.lua"))()
     KeyUI.new({
         SaveKey = false,
+        Handoff = false, -- the hub is already open here; KeyExample.lua shows the handover
         -- Demo check only. A real script asks its key server here.
         Verify = function(key)
             return key == "FEATHER-TEST", "That key is not valid."

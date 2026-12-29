@@ -5089,6 +5089,7 @@ function Library.Window(_, opts)
     end
     self._loaderOpts = opts
     if loading == false then
+        self:_dropHandoff()
         task.defer(function()
             self:_playIntro()
         end)
@@ -5902,7 +5903,36 @@ local LoaderArt = {
     HOLD_AT = 0.9,
     HOLD_EXTRA = 6,
     MANUAL_IDLE = 60,
+    -- A feather flying over from the key window (see LoaderArt.Handoff): how
+    -- long the loader waits for its art before calling it off, and for the
+    -- landing once claimed. Then how long its light takes to drain out, and
+    -- the hexagon to grow from HANDOFF_SCALE while the feather settles.
+    HANDOFF_ART = 3,
+    HANDOFF_LAND = 4,
+    HANDOFF_DRAIN = 0.45,
+    HANDOFF_POP = 0.6,
+    HANDOFF_SCALE = 0.92,
 }
+
+-- The falling feather the key window left behind, or nil. Its Claim(getTarget,
+-- onLanded) flies it to the target and reports once; Cancel() fades it out.
+function LoaderArt.Handoff()
+    local ok, handoff = pcall(function()
+        local env = getgenv and getgenv() or _G
+        local found = env.FeatherHandoff
+        return type(found) == "table" and type(found.Claim) == "function" and found or nil
+    end)
+    return ok and handoff or nil
+end
+
+function LoaderArt.CancelHandoff(handoff)
+    if handoff then
+        -- On its own thread, so nothing in there can hold up the loader.
+        task.spawn(pcall, function()
+            handoff.Cancel()
+        end)
+    end
+end
 
 -- A NumberSequence through { time, value } knots, given in ascending order.
 -- Knots may run past 0..1: they are cut there, and any that would land on top
@@ -5991,6 +6021,11 @@ function LoaderArt.Load(name)
         return asset
     end
     return nil
+end
+
+-- For a window that opens without a loader: nothing will catch the feather.
+function Window:_dropHandoff()
+    LoaderArt.CancelHandoff(LoaderArt.Handoff())
 end
 
 -- Shows the loading card. With opts._preview it plays over the open window and
@@ -6174,9 +6209,19 @@ function Window:_showLoader(opts)
 
     local customIcon = opts.Icon ~= nil and opts.Icon ~= false
     local artState = customIcon and "none" or "loading"
-    local artAlpha, iconAlpha = 0, 0
+    local artAlpha, featherAlpha, iconAlpha = 0, 0, 0
     local shown, painted, percentShown = 0, 0, 0
     local pulseAt = nil
+
+    -- With a feather on its way from the key window, loading waits at 0%:
+    -- "art" until the logo is on screen, "land" until the feather is in it,
+    -- "drain" while its light runs out. nil is plain loading.
+    local handoff = not opts._preview and LoaderArt.Handoff() or nil
+    local stage, stageAt, claimedAt = handoff and "art" or nil, startedAt, nil
+    local swayAt = startedAt
+    if handoff then
+        hexGroup.Size = UDim2.fromScale(LoaderArt.HANDOFF_SCALE, LoaderArt.HANDOFF_SCALE)
+    end
 
     local function paint(now, deltaTime)
         local time = now - startedAt
@@ -6197,35 +6242,126 @@ function Window:_showLoader(opts)
         if artState == "ready" then
             artAlpha = math.min(artAlpha + fade, 1)
             iconAlpha = math.max(iconAlpha - fade, 0)
-        elseif artState == "none" or time > 0.2 then
+        elseif not stage and (artState == "none" or time > 0.2) then
             iconAlpha = math.min(iconAlpha + fade, 1)
         end
+        if not stage then
+            featherAlpha = math.min(featherAlpha + fade, artAlpha)
+        end
 
-        if shown ~= painted and (math.abs(shown - painted) >= 0.002 or shown >= 1) then
-            painted = shown
+        -- The feather fills with the rest, except while it drains.
+        local light, flash = shown, 0
+        if stage == "drain" then
+            local drained = math.clamp((now - stageAt) / LoaderArt.HANDOFF_DRAIN, 0, 1)
+            light = 1 - drained * drained * (3 - 2 * drained)
+            -- Quick to swell, slower to fade.
+            flash = 0.95 * math.sin(math.pi * math.sqrt(drained))
+        end
+        if light ~= painted and (math.abs(light - painted) >= 0.002 or light >= 1 or light <= 0) then
+            painted = light
             hexFill.Transparency = LoaderArt.Fill(shown, LoaderArt.HEX_FROM, LoaderArt.HEX_TO)
-            featherFill.Transparency = LoaderArt.Fill(shown, LoaderArt.FEATHER_FROM, LoaderArt.FEATHER_TO)
+            featherFill.Transparency = LoaderArt.Fill(light, LoaderArt.FEATHER_FROM, LoaderArt.FEATHER_TO)
             iconFill.Transparency = LoaderArt.Fill(shown, LoaderArt.ICON_FROM, LoaderArt.ICON_TO)
             -- Full, the glow covers the whole feather, for the closing flash.
-            featherBand.Transparency = shown >= 1 and LoaderArt.Fill(1, 0, 1)
-                or LoaderArt.Band(shown, LoaderArt.FEATHER_FROM, LoaderArt.FEATHER_TO)
+            featherBand.Transparency = light >= 1 and LoaderArt.Fill(1, 0, 1)
+                or LoaderArt.Band(light, LoaderArt.FEATHER_FROM, LoaderArt.FEATHER_TO)
         end
 
         setStrength(iconDim, iconAlpha * 0.2)
         setStrength(iconLit, iconAlpha)
         setStrength(hexDim, artAlpha)
         setStrength(hexLit, artAlpha)
-        setStrength(featherDim, artAlpha)
-        setStrength(featherLit, artAlpha)
+        setStrength(featherDim, featherAlpha)
+        setStrength(featherLit, featherAlpha)
         if artAlpha > 0 then
-            local band = math.min(shown / 0.04, (1 - shown) / 0.08, 1)
-            setStrength(hexGlow, artAlpha * math.max(shown * 0.85, pulse))
-            setStrength(featherGlow, artAlpha * math.max(band, pulse * 0.9))
+            local band = math.min(light / 0.04, (1 - light) / 0.08, 1)
+            setStrength(hexGlow, artAlpha * math.max(shown * 0.85, pulse, flash))
+            setStrength(featherGlow, featherAlpha * math.max(band, pulse * 0.9))
             hexSpin.Rotation = time / LoaderArt.HEX_LAP * 360 % 360
             -- Scale, not offset: offsets are whole pixels and would step.
-            local sway = time / LoaderArt.SWAY_TIME * math.pi * 2
+            local sway = (now - swayAt) / LoaderArt.SWAY_TIME * math.pi * 2
             featherGroup.Rotation = 1.5 * math.sin(sway)
             featherGroup.Position = UDim2.fromScale(0.5 + 0.008 * math.sin(sway), 0.5 + 0.012 * math.sin(sway * 0.7))
+        end
+        if claimedAt then
+            local left = 1 - math.clamp((now - claimedAt) / LoaderArt.HANDOFF_POP, 0, 1)
+            local scale = 1 - (1 - LoaderArt.HANDOFF_SCALE) * left * left * left
+            hexGroup.Size = UDim2.fromScale(scale, scale)
+            claimedAt = left > 0 and claimedAt or nil
+        end
+    end
+
+    -- Calls the feather off, wherever it is.
+    local function dropFeather()
+        local dropped = handoff
+        stage, handoff = nil, nil
+        LoaderArt.CancelHandoff(dropped)
+    end
+    state.Release = dropFeather
+
+    -- The wait is over, with or without the feather: loading starts here.
+    local function startLoading(now)
+        startedAt = now
+        if stage ~= "drain" then
+            swayAt = now
+        end
+        dropFeather()
+    end
+
+    local function logoTarget()
+        if not stage or self._destroyed or not loader.Parent then
+            return nil
+        end
+        local size = logo.AbsoluteSize
+        return logo.AbsolutePosition + size / 2, size.X
+    end
+
+    -- Takes over from the flying feather: ours shows at once in the same pose,
+    -- fully lit. A report that comes after the wait is over is ignored.
+    local function featherLanded(landed)
+        if stage ~= "land" or self._destroyed or not loader.Parent then
+            return
+        end
+        local now = os.clock()
+        if landed == true then
+            stage, stageAt, swayAt, handoff = "drain", now, now, nil
+            featherAlpha = 1
+            paint(now, 0)
+        else
+            startLoading(now)
+        end
+    end
+
+    local function claimFeather(now)
+        stage, stageAt, claimedAt = "land", now, now
+        local claim = handoff.Claim
+        task.spawn(function()
+            local ok, taken = pcall(claim, function()
+                local found, centre, size = pcall(logoTarget)
+                if found then
+                    return centre, size
+                end
+                return nil
+            end, function(landed)
+                pcall(featherLanded, landed)
+            end)
+            if not ok or not taken then
+                featherLanded(false)
+            end
+        end)
+    end
+
+    local function stepHandoff(now)
+        local waited = now - stageAt
+        if stage == "art" then
+            if artState == "none" or artState == "loading" and waited >= LoaderArt.HANDOFF_ART then
+                hexGroup.Size = UDim2.fromScale(1, 1)
+                startLoading(now)
+            elseif artAlpha >= 1 then
+                claimFeather(now)
+            end
+        elseif waited >= (stage == "land" and LoaderArt.HANDOFF_LAND or LoaderArt.HANDOFF_DRAIN) then
+            startLoading(now)
         end
     end
 
@@ -6665,10 +6801,14 @@ function Window:_showLoader(opts)
             return
         end
         if self._destroyed or not loader.Parent then
+            dropFeather()
             stop()
             return
         end
         local now = os.clock()
+        if stage then
+            stepHandoff(now)
+        end
         local time = now - startedAt
         -- A long frame while the script builds its tabs shouldn't jump the fill.
         deltaTime = math.min(deltaTime, 1 / 15)
@@ -6676,12 +6816,12 @@ function Window:_showLoader(opts)
             if now - state.LastCall >= LoaderArt.MANUAL_IDLE then
                 state.Target = 1
             end
-        else
+        elseif not stage then
             local limit = (lucideReady or time >= duration + LoaderArt.HOLD_EXTRA) and 1 or LoaderArt.HOLD_AT
             state.Target = math.max(state.Target, math.min(duration > 0 and time / duration or 1, limit))
         end
         local gap = state.Target - shown
-        if gap > 0 then
+        if gap > 0 and not stage then
             shown = math.min(state.Target, shown + math.max(gap * (1 - math.exp(-8 * deltaTime)), 0.3 * deltaTime))
         end
         if shown >= 1 and not pulseAt then
@@ -19979,6 +20119,10 @@ function Window:Destroy()
         return
     end
     self._destroyed = true
+    -- A feather still flying to the loader has nowhere to land any more.
+    if self._loader then
+        self._loader.Release()
+    end
     for index, entry in ipairs(Library.Windows) do
         if entry == self then
             table.remove(Library.Windows, index)
