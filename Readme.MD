@@ -7,6 +7,7 @@ A single-file Roblox UI library for executor scripts.
 - Sidebar tabs, sub tabs and two-column groupboxes
 - Toggles, sliders, dropdowns, inputs, keybinds, color pickers, tables, logs and live status values
 - Home tab, search, notifications and dialogs
+- Loading screen where the logo and feather fill with colour, driven by a timer or your script
 - Saved configs with autoload
 - One built-in theme, custom themes and backgrounds
 - Minimizes into a draggable Dynamic Island
@@ -70,6 +71,22 @@ local Window = Library:CreateFeatherHubWindow({
 })
 ```
 
+## Loading screen
+
+The Feather Hub logo and feather fill with colour as the script loads, with a percentage and the current step underneath. Set `Loading = { Title, Subtitle, Steps, Duration }` to change it, or `Loading = false` to skip it. A custom `Icon` replaces the feather art.
+
+With `Manual = true` your script reports its own progress:
+
+```lua
+local Window = Library:CreateFeatherHubWindow({ Name = "My Hub", Loading = { Manual = true } })
+
+Window:SetLoadingProgress(0.5, "Building tabs")
+-- do the work here
+Window:SetLoadingProgress(1, "Ready") -- the window opens
+```
+
+If there is no call for 60 seconds the window opens anyway. `Window:PlayLoader()` replays the animation over the open window.
+
 ## Flags
 
 A control with a `Flag` is saved in configs and reachable from anywhere:
@@ -100,4 +117,4 @@ The built-in theme is `Feather`. Change only the left sidebar with `Library:SetT
 
 ## What it downloads
 
-Icons come from [Footagesus/Icons](https://github.com/Footagesus/Icons). `LoadFont` fetches Valley Sans from [HelsinkiTypeStudio/valley-sans](https://github.com/HelsinkiTypeStudio/valley-sans). If you add `Region` to the Home stats, it asks `ipinfo.io` for the player's approximate region. Server hopping calls the Roblox servers API.
+Icons come from [Footagesus/Icons](https://github.com/Footagesus/Icons). The loading screen fetches two PNGs from this repo's `assets/` folder and keeps them in `FeatherHubAssets`; without file functions the plain logo fills instead. `LoadFont` fetches Valley Sans from [HelsinkiTypeStudio/valley-sans](https://github.com/HelsinkiTypeStudio/valley-sans). If you add `Region` to the Home stats, it asks `ipinfo.io` for the player's approximate region. Server hopping calls the Roblox servers API.

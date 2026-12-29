@@ -5009,6 +5009,7 @@ function Library.Window(_, opts)
         opts.LoadingText = loading.Text or loading.Subtitle or opts.LoadingText
         opts.LoadingSteps = loading.Steps or opts.LoadingSteps
         opts.LoadingTitle = loading.Title or opts.LoadingTitle
+        opts._manual = loading.Manual == true and loading.Enabled ~= false
         loading = loading.Enabled ~= false
     end
     -- An executor off the supported list (or missing the file / asset API)
@@ -5082,6 +5083,7 @@ function Library.Window(_, opts)
         opts.LoadingDuration = opts.LoadingDuration or 0.5
         loading = true
     end
+    self._loaderOpts = opts
     if loading == false then
         task.defer(function()
             self:_playIntro()
@@ -5854,21 +5856,156 @@ function Window:_playIntro(morph)
     end)
 end
 
+-- The loading screen's artwork: a hexagon with a feather in front, each drawn
+-- dim, lit and glowing. Every layer is a 512px cell of a sheet, and all cells
+-- share registration, so the layers stack at the same size and position.
+local LoaderArt = {
+    -- The commit the art is downloaded from.
+    Sha = "321ac030c6bbc0e8c723bb9f74df729e41cc4c32",
+    Url = "https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/%s/assets/",
+    Folder = "FeatherHubAssets",
+    -- Bumping the prefix makes everyone download the art again.
+    CachePrefix = "v1-",
+    Cell = 512,
+    Hex = {
+        { Name = "HexDim", Sheet = "loader.png", X = 0, Y = 0 },
+        { Name = "HexLit", Sheet = "loader.png", X = 1, Y = 0 },
+        { Name = "HexGlow", Sheet = "loader-glow.png", X = 0, Y = 0 },
+    },
+    Feather = {
+        { Name = "FeatherDim", Sheet = "loader.png", X = 0, Y = 1 },
+        { Name = "FeatherLit", Sheet = "loader.png", X = 1, Y = 1 },
+        { Name = "FeatherGlow", Sheet = "loader-glow.png", X = 1, Y = 0 },
+    },
+    -- Which way each part fills, and where along that gradient its art starts
+    -- and ends.
+    HEX_ROTATION = -90,
+    HEX_FROM = 0.10,
+    HEX_TO = 0.90,
+    FEATHER_ROTATION = -53,
+    FEATHER_FROM = 0.18,
+    FEATHER_TO = 0.79,
+    ICON_ROTATION = -90,
+    ICON_FROM = 0,
+    ICON_TO = 1,
+    SOFT = 0.05,
+    HEX_LAP = 4,
+    SWAY_TIME = 5,
+    PULSE_TIME = 0.35,
+    -- Loading waits at HOLD_AT for the icon set, for at most HOLD_EXTRA
+    -- seconds past its duration. Manual loading gives up after MANUAL_IDLE
+    -- seconds without a call.
+    HOLD_AT = 0.9,
+    HOLD_EXTRA = 6,
+    MANUAL_IDLE = 60,
+}
+
+-- A NumberSequence through { time, value } knots, given in ascending order.
+-- Knots may run past 0..1: they are cut there, and any that would land on top
+-- of another are skipped, so the sequence is always one Roblox accepts.
+function LoaderArt.Sequence(knots)
+    local MIN_GAP = 0.001
+    local function valueAt(time)
+        if time <= knots[1][1] then
+            return knots[1][2]
+        end
+        for index = 2, #knots do
+            local left, right = knots[index - 1], knots[index]
+            if time <= right[1] then
+                return left[2] + (right[2] - left[2]) * (time - left[1]) / (right[1] - left[1])
+            end
+        end
+        return knots[#knots][2]
+    end
+    local points = { NumberSequenceKeypoint.new(0, valueAt(0)) }
+    local last = 0
+    for _, knot in ipairs(knots) do
+        if knot[1] > last + MIN_GAP and knot[1] < 1 - MIN_GAP then
+            table.insert(points, NumberSequenceKeypoint.new(knot[1], knot[2]))
+            last = knot[1]
+        end
+    end
+    table.insert(points, NumberSequenceKeypoint.new(1, valueAt(1)))
+    return NumberSequence.new(points)
+end
+
+-- Where the soft front starts for a progress of 0..1: just short of the art
+-- at 0, on its far edge at 1.
+function LoaderArt.Front(progress, from, to)
+    return from - LoaderArt.SOFT + progress * (to - from + LoaderArt.SOFT)
+end
+
+-- Lit behind the front, clear ahead of it.
+function LoaderArt.Fill(progress, from, to)
+    if progress <= 0 then
+        return LoaderArt.Sequence({ { 0, 1 } })
+    elseif progress >= 1 then
+        return LoaderArt.Sequence({ { 0, 0 } })
+    end
+    local front = LoaderArt.Front(progress, from, to)
+    return LoaderArt.Sequence({ { front, 0 }, { front + LoaderArt.SOFT, 1 } })
+end
+
+-- Only a narrow band at the front shows.
+function LoaderArt.Band(progress, from, to)
+    local front = LoaderArt.Front(progress, from, to)
+    return LoaderArt.Sequence({
+        { front - 0.1, 1 },
+        { front + LoaderArt.SOFT / 2, 0 },
+        { front + LoaderArt.SOFT + 0.03, 1 },
+    })
+end
+
+-- Signature at the front and the IEND chunk at the back, so neither an error
+-- page nor a download that was cut off counts.
+function LoaderArt.IsPng(data)
+    return type(data) == "string" and data:sub(1, 8) == "\137PNG\r\n\26\n" and data:sub(-8, -5) == "IEND"
+end
+
+-- The asset id of a sheet, downloading it the first time. nil when it can't be
+-- had: no file functions, no connection. Yields.
+function LoaderArt.Load(name)
+    LoaderArt.Loaded = LoaderArt.Loaded or {}
+    if LoaderArt.Loaded[name] then
+        return LoaderArt.Loaded[name]
+    end
+    local ok, asset = pcall(function()
+        local folder = LoaderArt.Folder
+        if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder(folder) then
+            makefolder(folder)
+        end
+        local path = folder .. "/" .. LoaderArt.CachePrefix .. name
+        if not isfile(path) or not LoaderArt.IsPng(readfile(path)) then
+            local data = game:HttpGet(LoaderArt.Url:format(LoaderArt.Sha) .. name)
+            assert(LoaderArt.IsPng(data), "loader art download failed")
+            writefile(path, data)
+        end
+        return getcustomasset(path)
+    end)
+    if ok and type(asset) == "string" and asset ~= "" then
+        LoaderArt.Loaded[name] = asset
+        return asset
+    end
+    return nil
+end
+
+-- Shows the loading card. With opts._preview it plays over the open window and
+-- fades away instead of turning into the window (see Window:PlayLoader).
 function Window:_showLoader(opts)
-    local duration = opts.LoadingDuration or 1.6
+    local duration = tonumber(opts.LoadingDuration) or 1.6
+    if duration ~= duration then
+        duration = 1.6
+    end
+    local manual = opts._manual == true
     local gui = self.Gui
-    -- A compact card: logo, title and subtitle on top, a checklist of the
-    -- loading steps under a hairline, and a thin progress line along the
-    -- bottom edge. Everything but the prompt cards lives in one canvas group
-    -- so it can fade as a unit.
-    local steps = opts.LoadingSteps or { "Preparing interface", "Loading icons", "Almost there" }
-    local WIDTH, PAD, STEP = 340, 22, 24
-    local listTop = 80
-    local height = listTop + #steps * STEP + 18
+    -- A compact card: the title, the logo filling up under it, then the
+    -- percentage and one status line. Everything but the prompt cards lives in
+    -- one canvas group so it can fade as a unit.
+    local WIDTH, HEIGHT, PAD, LOGO = 260, 304, 20, 170
     local loader = create("CanvasGroup", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.5, 10),
-        Size = UDim2.fromOffset(WIDTH, height),
+        Size = UDim2.fromOffset(WIDTH, HEIGHT),
         BackgroundColor3 = Theme.Background,
         BorderSizePixel = 0,
         GroupTransparency = 1,
@@ -5890,200 +6027,279 @@ function Window:_showLoader(opts)
         ZIndex = 0,
         Parent = loader,
     })
+    -- A fixed size, so nothing in it shifts while the card changes shape.
     local content = create("CanvasGroup", {
-        Size = UDim2.fromScale(1, 1),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(WIDTH, HEIGHT),
         BackgroundTransparency = 1,
         Parent = loader,
     })
 
-    local logo = create("ImageLabel", {
-        Position = UDim2.fromOffset(PAD, PAD),
-        Size = UDim2.fromOffset(30, 30),
-        BackgroundTransparency = 1,
-        ImageColor3 = Theme.Accent,
-        ScaleType = Enum.ScaleType.Fit,
-        Parent = content,
-    })
-    applyIcon(logo, opts.Icon or Assets.Logo, true)
-    local TEXT_X = PAD + 42
-    local titleLabel = label({
-        Position = UDim2.fromOffset(TEXT_X, PAD - 2),
-        Size = UDim2.new(1, -(TEXT_X + 70), 0, 18),
+    local function line(y, height, props)
+        props.Position = UDim2.fromOffset(PAD, y)
+        props.Size = UDim2.new(1, -PAD * 2, 0, height)
+        props.TextXAlignment = Enum.TextXAlignment.Center
+        props.Parent = content
+        return label(props)
+    end
+    line(PAD - 2, 18, {
         Text = opts.LoadingTitle or opts.Title or "Feather Hub",
-        TextSize = 15,
+        TextSize = 14,
         FontFace = Fonts.Bold,
-        Parent = content,
     })
-    local statusLabel = label({
-        Position = UDim2.fromOffset(TEXT_X, PAD + 17),
-        Size = UDim2.new(1, -(TEXT_X + 70), 0, 15),
-        Text = opts.LoadingText or opts.Subtitle or "Loading",
-        TextSize = 12,
-        FontFace = Fonts.Regular,
-        TextColor3 = Theme.Muted,
-        Parent = content,
-    })
-    local percentLabel = label({
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -PAD, 0, PAD + 6),
-        Size = UDim2.fromOffset(56, 16),
-        Text = "0%",
-        TextSize = 13,
-        FontFace = Fonts.Medium,
-        TextColor3 = Theme.Muted,
-        TextXAlignment = Enum.TextXAlignment.Right,
-        Parent = content,
-    })
-    create("Frame", {
-        Position = UDim2.fromOffset(PAD, listTop - 14),
-        Size = UDim2.new(1, -PAD * 2, 0, 1),
-        BackgroundColor3 = Theme.Stroke,
-        BorderSizePixel = 0,
-        Parent = content,
-    })
+    local percentLabel = line(222, 36, { Text = "0%", TextSize = 34, FontFace = Fonts.Bold })
 
-    -- Each step: a marker and its text. Pending is a dim dot, the running
-    -- step a turning arc, and a finished one a check.
-    local rows = {}
-    for index, text in ipairs(steps) do
-        local row = create("Frame", {
-            Position = UDim2.fromOffset(PAD, listTop + (index - 1) * STEP),
-            Size = UDim2.new(1, -PAD * 2, 0, STEP),
-            BackgroundTransparency = 1,
-            Parent = content,
-        })
-        local dot = create("Frame", {
+    local logo = create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0, 44 + LOGO / 2),
+        Size = UDim2.fromOffset(LOGO, LOGO),
+        BackgroundTransparency = 1,
+        Parent = content,
+    })
+    local logoScale = create("UIScale", { Parent = logo })
+    local function group(zIndex)
+        return create("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.new(0, 7, 0.5, 0),
-            Size = UDim2.fromOffset(6, 6),
-            BackgroundColor3 = Theme.Surface3,
-            BorderSizePixel = 0,
-            Parent = row,
-        })
-        corner(dot, UDim.new(1, 0))
-        local spinner = create("Frame", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.new(0, 7, 0.5, 0),
-            Size = UDim2.fromOffset(12, 12),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromScale(1, 1),
             BackgroundTransparency = 1,
-            Visible = false,
-            Parent = row,
+            ZIndex = zIndex,
+            Parent = logo,
         })
-        corner(spinner, UDim.new(1, 0))
-        local spinnerStroke = create("UIStroke", {
-            Color = Theme.Accent,
-            Thickness = 2,
-            Parent = spinner,
-        })
-        create("UIGradient", {
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0),
-                NumberSequenceKeypoint.new(0.5, 0),
-                NumberSequenceKeypoint.new(0.501, 1),
-                NumberSequenceKeypoint.new(1, 1),
-            }),
-            Parent = spinnerStroke,
-        })
-        local check = create("ImageLabel", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.new(0, 7, 0.5, 0),
-            Size = UDim2.fromOffset(14, 14),
+    end
+    -- No ImageColor3 here: the default white must stay out of the theme's
+    -- reach, or a theme with white text would tint the art.
+    local function layer(parent, zIndex, rotation, sequence)
+        local image = create("ImageLabel", {
+            Size = UDim2.fromScale(1, 1),
             BackgroundTransparency = 1,
-            ImageColor3 = Theme.Accent,
             ImageTransparency = 1,
             ScaleType = Enum.ScaleType.Fit,
-            Parent = row,
+            ZIndex = zIndex,
+            Parent = parent,
         })
-        applyIcon(check, "check")
-        local stepLabel = label({
-            Position = UDim2.fromOffset(24, 0),
-            Size = UDim2.new(1, -24, 1, 0),
-            Text = tostring(text),
-            TextSize = 13,
+        local gradient = rotation and create("UIGradient", {
+            Rotation = rotation,
+            Transparency = sequence,
+            Parent = image,
+        })
+        return image, gradient
+    end
+    local empty = LoaderArt.Fill(0, 0, 1)
+    local hexGroup, featherGroup, iconGroup = group(1), group(2), group(3)
+    local hexDim = layer(hexGroup, 1)
+    local hexLit, hexFill = layer(hexGroup, 2, LoaderArt.HEX_ROTATION, empty)
+    local hexGlow, hexSpin = layer(hexGroup, 3, 0, LoaderArt.Sequence({ { 0, 0 }, { 0.35, 0.55 }, { 1, 0.92 } }))
+    local featherDim = layer(featherGroup, 1)
+    local featherLit, featherFill = layer(featherGroup, 2, LoaderArt.FEATHER_ROTATION, empty)
+    local featherGlow, featherBand = layer(featherGroup, 3, LoaderArt.FEATHER_ROTATION, empty)
+    -- The plain logo, or the script's own icon, stands in for the art.
+    local iconDim = layer(iconGroup, 1)
+    local iconLit, iconFill = layer(iconGroup, 2, LoaderArt.ICON_ROTATION, empty)
+    iconDim.ImageColor3 = Theme.Accent
+    iconLit.ImageColor3 = Theme.Accent
+
+    local ended = false
+    local startedAt = os.clock()
+    local state = { Manual = manual, Live = true, Target = 0, Text = nil, LastCall = startedAt }
+    self._loader = state
+
+    -- The status line is two labels that trade places, so a change cross-fades.
+    local steps = type(opts.LoadingSteps) == "table" and opts.LoadingSteps
+        or not manual and { "Preparing interface", "Loading icons", "Almost there" }
+        or {}
+    local introText = opts.LoadingText or opts.Subtitle
+    if introText == nil and #steps == 0 then
+        introText = "Loading"
+    end
+    local statusText = tostring(introText or steps[1])
+    local statusAt = startedAt
+    local STATUS_Y = 264
+    local function statusLine(text, transparency)
+        return line(STATUS_Y, 16, {
+            Text = text,
+            TextSize = 12,
             FontFace = Fonts.Regular,
             TextColor3 = Theme.Muted,
-            TextTransparency = 1,
-            Parent = row,
+            TextTransparency = transparency,
         })
-        rows[index] = { Dot = dot, Spinner = spinner, Check = check, Label = stepLabel, State = "pending" }
-        -- The rows fade in one after another once the card is up.
-        task.delay(0.15 + index * 0.06, function()
-            if loader.Parent and rows[index].State == "pending" then
-                tween(stepLabel, { TextTransparency = 0.45 }, 0.3)
-            end
-        end)
     end
-    local function setStep(index, state)
-        local row = rows[index]
-        if not row or row.State == state then
+    local statusShown, statusSpare = statusLine(statusText, 0), statusLine("", 1)
+    local function wantedStatus(progress)
+        if state.Text then
+            return state.Text
+        elseif #steps == 0 then
+            return statusText
+        end
+        -- The intro text gets a share of the bar like any step.
+        local lead = introText ~= nil and 1 or 0
+        local index = math.min(math.floor(progress * (#steps + lead)) + 1 - lead, #steps)
+        return tostring(index < 1 and introText or steps[index])
+    end
+    local function setStatus(text, now)
+        -- Text that changes every frame still gets time to be read.
+        if text == statusText or now - statusAt < 0.25 then
             return
         end
-        row.State = state
-        row.Dot.Visible = state == "pending"
-        row.Spinner.Visible = state == "active"
-        tween(row.Check, { ImageTransparency = state == "done" and 0 or 1 }, 0.2)
-        tween(row.Label, {
-            TextTransparency = state == "pending" and 0.45 or 0,
-            TextColor3 = state == "active" and Theme.Text or Theme.Muted,
-        }, 0.2)
+        statusText, statusAt = text, now
+        statusShown, statusSpare = statusSpare, statusShown
+        statusShown.Text = text
+        statusShown.Position = UDim2.fromOffset(PAD, STATUS_Y + 5)
+        tween(statusShown, { TextTransparency = 0, Position = UDim2.fromOffset(PAD, STATUS_Y) }, 0.25)
+        tween(statusSpare, { TextTransparency = 1 }, 0.18)
     end
 
-    local track = create("Frame", {
-        AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.fromScale(0, 1),
-        Size = UDim2.new(1, 0, 0, 2),
-        BackgroundColor3 = Theme.Surface3,
-        BorderSizePixel = 0,
-        Parent = content,
-    })
-    local fill = create("Frame", {
-        Size = UDim2.fromScale(0, 1),
-        BackgroundColor3 = Theme.Accent,
-        BorderSizePixel = 0,
-        Parent = track,
-    })
+    -- Opacity of a layer, written only when it moved enough to see.
+    local strengths = {}
+    local function setStrength(image, strength)
+        local last = strengths[image] or 0
+        if strength ~= last and (math.abs(strength - last) > 0.004 or strength == 0 or strength == 1) then
+            strengths[image] = strength
+            image.ImageTransparency = 1 - strength
+        end
+    end
+
+    local customIcon = opts.Icon ~= nil and opts.Icon ~= false
+    local artState = customIcon and "none" or "loading"
+    local artAlpha, iconAlpha = 0, 0
+    local shown, painted, percentShown = 0, 0, 0
+    local pulseAt = nil
+
+    local function paint(now, deltaTime)
+        local time = now - startedAt
+        local percent = math.floor(shown * 100 + 0.0001)
+        if percent ~= percentShown then
+            percentShown = percent
+            percentLabel.Text = percent .. "%"
+        end
+
+        local pulse = pulseAt and math.sin(math.pi * math.clamp((now - pulseAt) / LoaderArt.PULSE_TIME, 0, 1)) or 0
+        if pulseAt then
+            logoScale.Scale = 1 + 0.08 * pulse
+        end
+
+        -- Cached art is there within a moment, so the stand-in waits briefly
+        -- rather than flashing up in front of it.
+        local fade = deltaTime / 0.3
+        if artState == "ready" then
+            artAlpha = math.min(artAlpha + fade, 1)
+            iconAlpha = math.max(iconAlpha - fade, 0)
+        elseif artState == "none" or time > 0.2 then
+            iconAlpha = math.min(iconAlpha + fade, 1)
+        end
+
+        if shown ~= painted and (math.abs(shown - painted) >= 0.002 or shown >= 1) then
+            painted = shown
+            hexFill.Transparency = LoaderArt.Fill(shown, LoaderArt.HEX_FROM, LoaderArt.HEX_TO)
+            featherFill.Transparency = LoaderArt.Fill(shown, LoaderArt.FEATHER_FROM, LoaderArt.FEATHER_TO)
+            iconFill.Transparency = LoaderArt.Fill(shown, LoaderArt.ICON_FROM, LoaderArt.ICON_TO)
+            -- Full, the glow covers the whole feather, for the closing flash.
+            featherBand.Transparency = shown >= 1 and LoaderArt.Fill(1, 0, 1)
+                or LoaderArt.Band(shown, LoaderArt.FEATHER_FROM, LoaderArt.FEATHER_TO)
+        end
+
+        setStrength(iconDim, iconAlpha * 0.2)
+        setStrength(iconLit, iconAlpha)
+        setStrength(hexDim, artAlpha)
+        setStrength(hexLit, artAlpha)
+        setStrength(featherDim, artAlpha)
+        setStrength(featherLit, artAlpha)
+        if artAlpha > 0 then
+            local band = math.min(shown / 0.04, (1 - shown) / 0.08, 1)
+            setStrength(hexGlow, artAlpha * math.max(shown * 0.85, pulse))
+            setStrength(featherGlow, artAlpha * math.max(band, pulse * 0.9))
+            hexSpin.Rotation = time / LoaderArt.HEX_LAP * 360 % 360
+            -- Scale, not offset: offsets are whole pixels and would step.
+            local sway = time / LoaderArt.SWAY_TIME * math.pi * 2
+            featherGroup.Rotation = 1.5 * math.sin(sway)
+            featherGroup.Position = UDim2.fromScale(0.5 + 0.008 * math.sin(sway), 0.5 + 0.012 * math.sin(sway * 0.7))
+        end
+    end
 
     tween(loader, { GroupTransparency = 0, Position = UDim2.fromScale(0.5, 0.5) }, 0.45, Enum.EasingStyle.Quint)
     tween(loaderScale, { Scale = 1 }, 0.45, Enum.EasingStyle.Quint)
     tween(loaderShadow, { ImageTransparency = 0.55 }, 0.4)
-    tween(fill, { Size = UDim2.fromScale(0.85, 1) }, duration * 0.8, Enum.EasingStyle.Quart)
-    -- The percentage follows the bar and the running step's arc turns.
-    local percentStep
-    percentStep = RunService.RenderStepped:Connect(function(deltaTime)
-        if not loader.Parent then
-            percentStep:Disconnect()
-            return
+
+    local lucideReady = false
+    task.spawn(function()
+        local icon = customIcon and opts.Icon or Assets.Logo
+        local function applyLogo()
+            pcall(applyIcon, iconDim, icon, true)
+            pcall(applyIcon, iconLit, icon, true)
         end
-        percentLabel.Text = math.floor(fill.Size.X.Scale * 100 + 0.5) .. "%"
-        for _, row in ipairs(rows) do
-            if row.State == "active" then
-                row.Spinner.Rotation = (row.Spinner.Rotation + deltaTime * 360) % 360
-            end
+        -- Only lucide names have to wait for the icon set.
+        local named = type(icon) == "string" and not assetId(icon)
+        if not named then
+            applyLogo()
+        end
+        loadLucide()
+        lucideReady = true
+        if named then
+            applyLogo()
         end
     end)
 
-    task.spawn(loadLucide)
-
-    for index in ipairs(steps) do
-        task.delay(duration * (index - 1) / #steps, function()
-            if not loader.Parent then
+    if artState == "loading" then
+        task.spawn(function()
+            local sheets = {
+                ["loader.png"] = LoaderArt.Load("loader.png"),
+            }
+            if not sheets["loader.png"] then
+                artState = "none"
                 return
             end
-            if index > 1 then
-                setStep(index - 1, "done")
+            -- Nice to have: without it the art just doesn't glow.
+            sheets["loader-glow.png"] = LoaderArt.Load("loader-glow.png")
+            local images = {
+                HexDim = hexDim, HexLit = hexLit, HexGlow = hexGlow,
+                FeatherDim = featherDim, FeatherLit = featherLit, FeatherGlow = featherGlow,
+            }
+            if ended then
+                return
             end
-            setStep(index, "active")
+            local list = {}
+            for _, part in ipairs({ LoaderArt.Hex, LoaderArt.Feather }) do
+                for _, cell in ipairs(part) do
+                    local image = images[cell.Name]
+                    image.Image = sheets[cell.Sheet] or ""
+                    image.ImageRectOffset = Vector2.new(cell.X, cell.Y) * LoaderArt.Cell
+                    image.ImageRectSize = Vector2.new(LoaderArt.Cell, LoaderArt.Cell)
+                    table.insert(list, image)
+                end
+            end
+            -- Fade over once the pictures are decoded, or after a second.
+            local function ready()
+                if artState == "loading" and not pulseAt then
+                    artState = "ready"
+                end
+            end
+            task.delay(1, ready)
+            pcall(function()
+                game:GetService("ContentProvider"):PreloadAsync(list)
+            end)
+            ready()
         end)
     end
-    local function completeSteps()
-        for index in ipairs(rows) do
-            setStep(index, "done")
-        end
+
+    local function close()
+        task.delay(0.6, function()
+            loader:Destroy()
+            if self._loader == state then
+                self._loader = nil
+            end
+        end)
     end
 
     local function finish()
-        completeSteps()
         tween(content, { GroupTransparency = 1 }, 0.18)
+        if opts._preview then
+            tween(loader, { GroupTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, 10) }, 0.3, Enum.EasingStyle.Quint)
+            tween(loaderStroke, { Transparency = 1 }, 0.2)
+            tween(loaderShadow, { ImageTransparency = 1 }, 0.2)
+            close()
+            return
+        end
 
         local fit = self._fitScale or 1
         local target = self.Root.Size
@@ -6100,16 +6316,13 @@ function Window:_showLoader(opts)
             tween(loaderStroke, { Transparency = 1 }, 0.2)
             tween(loaderShadow, { ImageTransparency = 1 }, 0.2)
         end)
-        task.delay(0.6, function()
-            loader:Destroy()
-        end)
+        close()
     end
 
-    -- Prompt cards (unsupported executor, custom disclaimers): the checklist
-    -- gives way to one card at a time, each with Exit and Continue, before
-    -- the window opens.
+    -- Prompt cards (unsupported executor, custom disclaimers): the logo gives
+    -- way to one card at a time, each with Exit and Continue, before the
+    -- window opens.
     local function hideBar()
-        completeSteps()
         tween(content, { GroupTransparency = 1 }, 0.18)
     end
 
@@ -6407,20 +6620,97 @@ function Window:_showLoader(opts)
         end)
     end
 
-    task.delay(duration, function()
-        tween(fill, { Size = UDim2.fromScale(1, 1) }, 0.25, Enum.EasingStyle.Quint)
-        task.delay(0.25, function()
-            if not loader.Parent then
-                return
+    -- One loop drives all of it, and goes as soon as the loader is full, or
+    -- with the window if that is destroyed first.
+    local connection
+    local function stop()
+        ended = true
+        state.Live = false
+        connection:Disconnect()
+        local index = table.find(self._connections, connection)
+        if index then
+            table.remove(self._connections, index)
+        end
+    end
+    connection = RunService.RenderStepped:Connect(function(deltaTime)
+        if ended then
+            return
+        end
+        if self._destroyed or not loader.Parent then
+            stop()
+            return
+        end
+        local now = os.clock()
+        local time = now - startedAt
+        -- A long frame while the script builds its tabs shouldn't jump the fill.
+        deltaTime = math.min(deltaTime, 1 / 15)
+        if manual then
+            if now - state.LastCall >= LoaderArt.MANUAL_IDLE then
+                state.Target = 1
             end
+        else
+            local limit = (lucideReady or time >= duration + LoaderArt.HOLD_EXTRA) and 1 or LoaderArt.HOLD_AT
+            state.Target = math.max(state.Target, math.min(duration > 0 and time / duration or 1, limit))
+        end
+        local gap = state.Target - shown
+        if gap > 0 then
+            shown = math.min(state.Target, shown + math.max(gap * (1 - math.exp(-8 * deltaTime)), 0.3 * deltaTime))
+        end
+        if shown >= 1 and not pulseAt then
+            pulseAt = now
+            state.Live = false
+        end
+        setStatus(wantedStatus(shown), now)
+        paint(now, deltaTime)
+        if pulseAt and now - pulseAt >= LoaderArt.PULSE_TIME then
+            stop()
             if opts._prompts then
                 hideBar()
                 runPrompts(opts._prompts, 1)
             else
                 finish()
             end
-        end)
+        end
     end)
+    table.insert(self._connections, connection)
+end
+
+-- With Loading = { Manual = true } the script fills the loader itself:
+-- fraction runs 0..1 and never goes back, text replaces the status line, and
+-- the window opens at 1. Returns whether it was applied; without a manual
+-- loader on screen it does nothing.
+function Window:SetLoadingProgress(fraction, text)
+    local state = self._loader
+    if not state or not state.Manual or not state.Live or self._destroyed then
+        return false
+    end
+    fraction = tonumber(fraction)
+    if fraction ~= fraction then
+        fraction = nil
+    end
+    if fraction == nil and text == nil then
+        return false
+    end
+    if fraction then
+        state.Target = math.max(state.Target, math.clamp(fraction, 0, 1))
+    end
+    if text ~= nil then
+        state.Text = tostring(text)
+    end
+    state.LastCall = os.clock()
+    return true
+end
+
+-- Plays the loading animation over the open window, as a preview. Returns
+-- false while a loader is already showing or the window isn't open.
+function Window:PlayLoader()
+    if self._loader or self._destroyed or not self._introDone or not self.Open or self.Minimized then
+        return false
+    end
+    local opts = table.clone(self._loaderOpts)
+    opts._prompts, opts._manual, opts._preview = nil, nil, true
+    self:_showLoader(opts)
+    return true
 end
 
 function Window:_fitToScreen(instant)

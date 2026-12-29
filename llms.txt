@@ -65,12 +65,12 @@ Window:LoadAutoload()
 | `Size`, `MinSize`, `MaxSize` | `UDim2`, `Vector2`, `Vector2` |
 | `UIScale`, `AdaptiveSize` | 0.6 to 1.5; scale with the screen (default on) |
 | `Density`, `CornerRadius` | `Compact`, `Default` or `Comfortable`; 0 to 20 |
-| `Icon` | Lucide name or asset id |
+| `Icon` | Lucide name or asset id. It also replaces the feather art on the loading screen |
 | `Home` | Table, or `false` for no Home tab |
 | `Search`, `Profile`, `SaveSize` | `false` turns each off |
 | `ToggleButton` | `{ Platform = "Both" or "Mobile", Size, Position, Enabled }` |
 | `Backdrop` | `{ Weather = "Feathers", Mode = "UI" }` by default: feathers fall inside the window, and the sidebar, groupboxes and Home cards turn slightly see-through so they show. `Mode = "Screen"` covers the whole screen (default for the other weathers). `false` removes it |
-| `Loading` | `false`, or `{ Title, Subtitle, Steps, Duration }` |
+| `Loading` | `false`, or `{ Title, Subtitle, Steps, Duration, Manual }`. See Loading screen |
 | `UnsupportedExecutor` | `false` skips the warning, or `{ Block, Title, Text }`. Also `SupportedExecutors` |
 | `Disclaimer` | Text, `{ Title, Text, AcceptText, Block, Remember, Callback }`, or a list |
 | `IslandDraggable`, `MaxNotifications` | Default `true` and 4 |
@@ -94,7 +94,30 @@ Window methods:
 
 - Layout: `CreateTab({ Name, Icon, Desc })`, `SelectTab(tab)` (the object, not its name), `Toggle(open)`, `Minimize()`, `Restore()`, `Destroy()`.
 - Look: `SetUIScale(n)`, `SetAdaptiveSize(bool)`, `SetDensity(mode)`, `SetSize(Vector2)`, `SetTransparent(bool)`, `SetBackdrop(bool)`, `SetWeather(name)` (Feathers, Rain, Snow, Ember, Sakura, Fireflies, Matrix, None), `SetWeatherMode("UI" or "Screen")`, `SetIslandStyle("Show on Hover" or "Always Show")`, `ResetIslandPosition()`.
+- Loading: `SetLoadingProgress(fraction, text)`, `PlayLoader()`.
 - Other: `SetKeybind(Enum.KeyCode)`, `CopyToClipboard(text)`, `Rejoin()`, `ServerHop()`, `JoinLowestServer()`.
+
+## Loading screen
+
+The Feather Hub hexagon logo and feather fill with colour as loading progresses, with a percentage underneath and one status line for the current step. By default it follows `Duration` (1.6 seconds) and waits at 90% until icons have loaded.
+
+With `Manual = true` the script drives it:
+
+```lua
+local Window = Library:CreateFeatherHubWindow({ Name = "My Hub", Loading = { Manual = true } })
+
+Window:SetLoadingProgress(0.3, "Finding remotes")
+-- do the work here
+Window:SetLoadingProgress(0.7, "Building tabs")
+-- and here
+Window:SetLoadingProgress(1, "Ready") -- the window opens
+```
+
+- `fraction` is 0 to 1 and never goes backwards. `text` replaces the status line.
+- The window opens at 1. If there is no call for 60 seconds it opens anyway.
+- `SetLoadingProgress` returns `true` when applied. Outside manual mode, or after loading, it does nothing and returns `false`.
+- `PlayLoader()` replays the animation as a preview over the open window. It returns `false` if a loader is already showing.
+- The art is two PNGs from `assets/`, cached in the `FeatherHubAssets` folder. Without file functions the plain logo fills instead.
 
 ## Messages
 
