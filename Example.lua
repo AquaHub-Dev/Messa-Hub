@@ -164,6 +164,14 @@ local function selfTest()
     check("custom theme", function()
         return Library:RegisterTheme("Example", { Accent = "#FF8A3D" }) and Library:SetTheme("Example") and Library:SetTheme("Feather")
     end)
+    check("sidebar color", function()
+        local before = Library:GetTheme()
+        Library:SetTheme({ Sidebar = "#5A1E96" }, true)
+        local painted = Window.SidebarFill.BackgroundColor3 == Color3.fromRGB(90, 30, 150)
+        local alone = Library:GetTheme().Surface == before.Surface
+        Library:SetTheme(before, true)
+        return painted and alone and Window.SidebarFill.BackgroundColor3 == before.Sidebar
+    end)
 
     if type(writefile) == "function" and type(readfile) == "function" then
         check("config save and load", function()

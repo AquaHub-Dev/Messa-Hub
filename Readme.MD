@@ -87,7 +87,7 @@ Library:RegisterTheme("Orange", { Accent = "#FF8A3D" })
 Library:SetTheme("Orange")
 ```
 
-The built-in theme is `Feather`.
+The built-in theme is `Feather`. Change only the left sidebar with `Library:SetTheme({ Sidebar = "#2A1248" })`, or with the Sidebar picker in the theme manager.
 
 ## Files
 

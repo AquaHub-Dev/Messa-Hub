@@ -152,7 +152,7 @@ Editable tables: give columns a `Type` (`Text`, `Number`, `Toggle`, or `Dropdown
 
 ## Themes
 
-One theme is built in: `Feather`. `Library:RegisterTheme(name, colors)` adds another from any of `Background`, `Surface`, `Surface2`, `Surface3`, `Stroke`, `StrokeHover`, `Accent`, `AccentDark`, `Text`, `Muted`, `Success`, `Warning`, `Error` (Color3 or `"#RRGGBB"`); missing keys are taken from the current theme. `Library:SetTheme(nameOrTable)` applies it. `CreateThemeManager({ Side })` lets players edit colours and layout.
+One theme is built in: `Feather`. `Library:RegisterTheme(name, colors)` adds another from any of `Background`, `Surface`, `Surface2`, `Surface3`, `Stroke`, `StrokeHover`, `Accent`, `AccentDark`, `Text`, `Muted`, `Success`, `Warning`, `Error`, `Sidebar` (Color3 or `"#RRGGBB"`); missing keys are taken from the current theme. `Sidebar` is the left rail; a theme that sets `Surface` but not `Sidebar` uses `Surface` for both. `Library:SetTheme(nameOrTable)` applies it. `CreateThemeManager({ Side })` lets players edit colours (including the sidebar) and layout.
 
 ```lua
 Library:RegisterTheme("Orange", { Accent = "#FF8A3D" })

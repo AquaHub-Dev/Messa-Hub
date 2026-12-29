@@ -175,12 +175,14 @@ Library.Theme = {
     Warning = Color3.fromRGB(240, 176, 108),
     Success = Color3.fromRGB(150, 220, 170),
     Error = Color3.fromRGB(240, 120, 120),
+    Sidebar = Color3.fromRGB(21, 16, 31),
 }
 
 -- Order decides which key wins when two theme colors are identical.
 local THEME_KEYS = {
     "Accent", "AccentDark", "Background", "Surface", "Surface2", "Surface3",
     "Stroke", "StrokeHover", "Text", "Muted", "Warning", "Success", "Error",
+    "Sidebar",
 }
 
 local function rgb(r, g, b)
@@ -211,6 +213,7 @@ local function preset(background, surface, surface2, surface3, strokeColor, stro
     return {
         Background = rgb(table.unpack(background)),
         Surface = rgb(table.unpack(surface)),
+        Sidebar = rgb(table.unpack(surface)),
         Surface2 = rgb(table.unpack(surface2)),
         Surface3 = rgb(table.unpack(surface3)),
         Stroke = rgb(table.unpack(strokeColor)),
@@ -562,6 +565,19 @@ local function bindColors(object, props)
             end
         end
     end
+end
+
+-- Binds a property to a theme key by name. Needed where two keys can hold the
+-- same colour, since bindColors can only tell keys apart by value.
+function Library._bindThemeKey(object, property, name)
+    object[property] = Library.Theme[name]
+    local bound = themeBindings[object]
+    if not bound then
+        bound = {}
+        themeBindings[object] = bound
+        bindingCount += 1
+    end
+    bound[property] = name
 end
 
 -- Repaints every bound property from the colours on screen to the new theme.
@@ -4674,11 +4690,12 @@ function Library.Window(_, opts)
     local sidebarFill = create("Frame", {
         Name = "Fill",
         Size = UDim2.new(1, 24, 1, 0),
-        BackgroundColor3 = Theme.Surface,
+        BackgroundColor3 = Theme.Sidebar,
         BorderSizePixel = 0,
         ZIndex = 0,
         Parent = sidebar,
     })
+    Library._bindThemeKey(sidebarFill, "BackgroundColor3", "Sidebar")
     corner(sidebarFill, UDim.new(0, 10))
     self.SidebarFill = sidebarFill
     create("Frame", {
@@ -4787,7 +4804,7 @@ function Library.Window(_, opts)
     self._tabStack = stack
 
     -- More tabs than fit: a fade and a small "more" chip at the hidden end.
-    self:_overflowHint(sidebar, tabList, stack, true, Theme.Surface)
+    self:_overflowHint(sidebar, tabList, stack, true, "Sidebar")
 
     if profileEnabled then
         self:_buildProfile(sidebar)
@@ -8091,7 +8108,12 @@ function Library:SetTheme(theme, instant)
     end
     local changed = false
     for _, name in ipairs(THEME_KEYS) do
-        local color = toColor(theme[name])
+        local value = theme[name]
+        -- Themes saved before the sidebar had its own colour used Surface for it.
+        if name == "Sidebar" and value == nil then
+            value = theme.Surface
+        end
+        local color = toColor(value)
         if color and color ~= Theme[name] then
             Theme[name] = color
             changed = true
@@ -11006,6 +11028,7 @@ function Tab:ThemeManager(opts)
         local fields = opts.Colors or {
             { "Accent", "Accent" },
             { "Background", "Background" },
+            { "Sidebar", "Sidebar" },
             { "Surface2", "Surface" },
             { "Text", "Text" },
             { "Muted", "Muted text" },
@@ -13692,7 +13715,7 @@ function Tab:_setupSubTabs()
         Padding = UDim.new(0, 4),
         Parent = row,
     })
-    self.Window:_overflowHint(page, strip, row, false, Theme.Background)
+    self.Window:_overflowHint(page, strip, row, false, "Background")
     local areaTop = top + 36
     local area = create("Frame", {
         Name = "SubPages",
@@ -16910,7 +16933,7 @@ end
 -- While a tab list or sub tab strip runs past an end, that end gets a fade
 -- and a small chip with a chevron and how many tabs are out of sight there.
 -- Pressing the chip scrolls most of a view toward them.
-function Window:_overflowHint(host, scroller, items, vertical, fadeColor)
+function Window:_overflowHint(host, scroller, items, vertical, fadeKey)
     local overlay = create("Frame", {
         AnchorPoint = scroller.AnchorPoint,
         Position = scroller.Position,
@@ -16948,12 +16971,13 @@ function Window:_overflowHint(host, scroller, items, vertical, fadeColor)
             AnchorPoint = vertical and Vector2.new(0, far and 1 or 0) or Vector2.new(far and 1 or 0, 0),
             Position = vertical and UDim2.fromScale(0, far and 1 or 0) or UDim2.fromScale(far and 1 or 0, 0),
             Size = vertical and UDim2.new(1, 0, 0, 34) or UDim2.new(0, 48, 1, 0),
-            BackgroundColor3 = fadeColor,
+            BackgroundColor3 = Theme[fadeKey],
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
             Visible = false,
             Parent = overlay,
         })
+        Library._bindThemeKey(fade, "BackgroundColor3", fadeKey)
         create("UIGradient", {
             Rotation = vertical and (far and 270 or 90) or (far and 180 or 0),
             Transparency = NumberSequence.new({
@@ -19660,7 +19684,7 @@ local installAppearance = (function()
 -- No gameplay automation, telemetry, or automatic profile/file writes.
 return function(Library)
     local HttpService = game:GetService("HttpService")
-    local keys = { "Background", "Surface", "Surface2", "Surface3", "Stroke", "StrokeHover", "Accent", "AccentDark", "Text", "Muted", "Warning", "Success", "Error" }
+    local keys = { "Background", "Surface", "Surface2", "Surface3", "Stroke", "StrokeHover", "Accent", "AccentDark", "Text", "Muted", "Warning", "Success", "Error", "Sidebar" }
     local allowed = {}
     for _, key in ipairs(keys) do allowed[key] = true end
     local function finite(value)
@@ -19703,6 +19727,7 @@ return function(Library)
         if not parsed then return false, err end
         local full = Library:GetTheme()
         for key, value in pairs(parsed) do full[key] = value end
+        if parsed.Surface and not parsed.Sidebar then full.Sidebar = parsed.Surface end
         Library.ThemePresets[name] = full
         return true
     end
