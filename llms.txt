@@ -59,7 +59,7 @@ Window:LoadAutoload()
 | --- | --- |
 | `Name`, `LoadingSubtitle` | Title (default `Messa Hub`) and subtitle |
 | `ToggleUIKeybind` | KeyCode name or `Enum.KeyCode`, default RightControl |
-| `ConfigurationSaving` | `{ FolderName, FileName }`. Default folder `MessaHub`. `Enabled` is never read |
+| `ConfigurationSaving` | `{ FolderName, FileName }`. Default folder `MessaHub`. `Enabled = false` turns configs off: saving, loading, deleting and autoload return `false` |
 | `Theme` | Theme name or colour table, default `Messa` |
 | `Size`, `MinSize`, `MaxSize` | `UDim2`, `Vector2`, `Vector2` |
 | `UIScale`, `AdaptiveSize` | 0.6 to 1.5; scale with the screen (default on) |

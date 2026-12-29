@@ -4538,6 +4538,8 @@ function Library.Window(_, opts)
     }, Window)
     local saving = type(opts.ConfigurationSaving) == "table" and opts.ConfigurationSaving or {}
     self.ConfigFolder = saving.FolderName or "MessaHub"
+    -- Only an explicit false turns configs off.
+    self.ConfigEnabled = saving.Enabled ~= false
     -- Re-executing the script unloads the copy it left behind first, so the
     -- old toggles stop before the new autoload starts them again.
     self._registryKey = "MessaHub:" .. tostring(self.ConfigFolder) .. ":" .. tostring(opts.Title or "Messa Hub")
@@ -7273,7 +7275,12 @@ local function decodeConfig(text)
     return data, info
 end
 
+local CONFIGS_OFF = "config saving is turned off for this script"
+
 local function writeConfig(self, name, data)
+    if not self.ConfigEnabled then
+        return false, CONFIGS_OFF
+    end
     if not validConfigName(name) then
         return false, "invalid config name"
     end
@@ -7327,6 +7334,9 @@ function Window:SaveConfig(name)
 end
 
 function Window:LoadConfig(name, silent)
+    if not self.ConfigEnabled then
+        return false, CONFIGS_OFF
+    end
     name = name or self.ConfigName
     if not name then
         return false, "no config name"
@@ -7343,6 +7353,9 @@ function Window:LoadConfig(name, silent)
 end
 
 function Window:DeleteConfig(name)
+    if not self.ConfigEnabled then
+        return false, CONFIGS_OFF
+    end
     if not fileApiAvailable() or type(delfile) ~= "function" then
         return false, "file API unavailable"
     end
@@ -7463,6 +7476,9 @@ end
 -- Deletes the script's whole workspace folder: configs, themes, the default
 -- theme, autoload, settings and the execution count.
 function Window:ClearWorkspace()
+    if not self.ConfigEnabled then
+        return false, CONFIGS_OFF
+    end
     local ok = wipeFolder(self.ConfigFolder)
     self.LoadedConfig = nil
     for _, handler in ipairs(self._workspaceListeners or {}) do
@@ -7566,6 +7582,9 @@ function Window:_readConfigSettings()
 end
 
 function Window:_writeConfigSettings(changes)
+    if not self.ConfigEnabled then
+        return false, CONFIGS_OFF
+    end
     if not fileApiAvailable() then
         return false, "file API unavailable"
     end
@@ -7599,6 +7618,9 @@ function Window:GetAutoload(scope)
 end
 
 function Window:SetAutoload(name, scope)
+    if not self.ConfigEnabled then
+        return false, CONFIGS_OFF
+    end
     if not fileApiAvailable() then
         return false, "file API unavailable"
     end
@@ -7622,6 +7644,9 @@ end
 
 -- Switching the mode moves the current autoload so only one stays active.
 function Window:SetAutoloadMode(mode)
+    if not self.ConfigEnabled then
+        return false, CONFIGS_OFF
+    end
     mode = mode == "Account" and "Account" or "Global"
     if mode == self:GetAutoloadMode() then
         return true
@@ -7650,6 +7675,9 @@ function Window:SetMinimizeOnStart(enabled)
 end
 
 function Window:LoadAutoload(silent)
+    if not self.ConfigEnabled then
+        return false, CONFIGS_OFF
+    end
     if self._autoloaded then
         return false, "autoload already ran"
     end
@@ -19826,7 +19854,7 @@ return function(Library)
         options = clone(options or {})
         if options.Name == nil then options.Name = "Messa Hub" end
         if options.DefaultTheme == nil and options.Theme == nil then options.DefaultTheme = "Messa" end
-        if options.ConfigurationSaving == nil then options.ConfigurationSaving = { Enabled = false, FolderName = "MessaHub" } end
+        if options.ConfigurationSaving == nil then options.ConfigurationSaving = { FolderName = "MessaHub" } end
         return attach(self:CreateWindow(options))
     end
 
