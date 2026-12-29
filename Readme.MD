@@ -49,6 +49,12 @@ Settings:CreateThemeManager({ Side = "Right" })
 Window:LoadAutoload()
 ```
 
+## Try it
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/Example.lua"))()
+```
+
 ## What you can add
 
 | Kind | Constructors |
@@ -93,5 +99,6 @@ The library fetches icons from [Footagesus/Icons](https://github.com/Footagesus/
 | File | What it is |
 | --- | --- |
 | [`Source.lua`](Source.lua) | The library. This is what your script loads. |
+| [`Example.lua`](Example.lua) | A test script with every control and a self-test |
 | [`llms.txt`](llms.txt) | API reference |
 | [`Readme.MD`](Readme.MD) | This guide |

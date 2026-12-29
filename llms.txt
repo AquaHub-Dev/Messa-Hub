@@ -5,6 +5,7 @@
 ## Files
 
 - [Readme.MD](Readme.MD): setup guide for people.
+- [Example.lua](Example.lua): a test script that uses the controls and checks them.
 - [Source.lua](Source.lua): the whole library, readable. It returns `Library`.
 
 ## Load
