@@ -17,7 +17,7 @@ local Window = Library:CreateFeatherHubWindow({
         Features = { "Every control", "Built-in self-test", "Configs and themes" },
         Pages = {
             { Name = "Changelog", Icon = "scroll-text", Entries = {
-                { Title = "Look", Changes = { "Falling feathers behind the menu", "Sidebar has its own colour" } },
+                { Title = "Look", Changes = { "Falling feathers with depth and wind", "Panels turn to glass so you can see them", "Sidebar has its own colour" } },
                 { Title = "Key window", Changes = { "New Feather Hub key screen on the Test tab" } },
                 { Title = "Configs", Changes = { "ConfigurationSaving.Enabled = false now turns saving off" } },
                 { Title = "Home page", Changes = { "Accurate FPS", "Server buttons ask first", "Greeting by time of day" } },

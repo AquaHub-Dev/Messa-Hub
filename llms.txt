@@ -69,7 +69,7 @@ Window:LoadAutoload()
 | `Home` | Table, or `false` for no Home tab |
 | `Search`, `Profile`, `SaveSize` | `false` turns each off |
 | `ToggleButton` | `{ Platform = "Both" or "Mobile", Size, Position, Enabled }` |
-| `Backdrop` | `{ Weather = "Feathers", Mode = "UI" }` by default: feathers fall inside the window. `Mode = "Screen"` covers the whole screen (default for the other weathers). `false` removes it |
+| `Backdrop` | `{ Weather = "Feathers", Mode = "UI" }` by default: feathers fall inside the window, and the sidebar, groupboxes and Home cards turn slightly see-through so they show. `Mode = "Screen"` covers the whole screen (default for the other weathers). `false` removes it |
 | `Loading` | `false`, or `{ Title, Subtitle, Steps, Duration }` |
 | `UnsupportedExecutor` | `false` skips the warning, or `{ Block, Title, Text }`. Also `SupportedExecutors` |
 | `Disclaimer` | Text, `{ Title, Text, AcceptText, Block, Remember, Callback }`, or a list |
