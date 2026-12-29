@@ -93,6 +93,7 @@ The built-in theme is `Messa`.
 | --- | --- |
 | [`Source.lua`](Source.lua) | The library |
 | [`Example.lua`](Example.lua) | Every control, with a self-test |
+| [`KeyUI.lua`](KeyUI.lua) | Feather Hub key window. Options are in `llms.txt` |
 | [`llms.txt`](llms.txt) | Full API reference. Give it to an AI assistant so it writes correct code |
 
 ## What it downloads

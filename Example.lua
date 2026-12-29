@@ -16,6 +16,7 @@ local Window = Library:CreateMessaHubWindow({
         Features = { "Every control", "Built-in self-test", "Configs and themes" },
         Pages = {
             { Name = "Changelog", Icon = "scroll-text", Entries = {
+                { Title = "Key window", Changes = { "New Feather Hub key screen on the Test tab" } },
                 { Title = "Configs", Changes = { "ConfigurationSaving.Enabled = false now turns saving off" } },
                 { Title = "Home page", Changes = { "Accurate FPS", "Server buttons ask first", "Greeting by time of day" } },
             } },
@@ -194,6 +195,22 @@ end
 
 Actions:CreateButton({ Name = "Run self-test", Desc = "Changes the controls and reads them back", Style = "Primary",
     Callback = function() task.spawn(selfTest) end })
+Actions:CreateButton({ Name = "Open key window", Desc = "Feather Hub key screen. Test key: FEATHER-TEST", Callback = function()
+    local KeyUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/KeyUI.lua"))()
+    KeyUI.new({
+        SaveKey = false,
+        -- Demo check only. A real script asks its key server here.
+        Verify = function(key)
+            return key == "FEATHER-TEST", "That key is not valid."
+        end,
+        OnSuccess = function()
+            Activity:Push("Key accepted")
+        end,
+        GetKeyLink = "https://example.com/getkey",
+        DiscordLink = "discord.gg/example",
+        SupportedGames = { "Blox Fruits" },
+    })
+end })
 Actions:CreateButton({ Name = "Minimize", Callback = function() Window:Minimize() end })
 Actions:CreateButton({ Name = "Unload", Style = "Danger", Confirm = true, Callback = function()
     running = false

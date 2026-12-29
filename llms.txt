@@ -5,6 +5,7 @@
 ## Files
 
 - [Source.lua](Source.lua): the whole library. It returns `Library`.
+- [KeyUI.lua](KeyUI.lua): a standalone key window (Feather Hub).
 - [Example.lua](Example.lua): a full script with every control and a self-test.
 - [Readme.MD](Readme.MD): guide for people.
 
@@ -168,3 +169,31 @@ Windows from `CreateMessaHubWindow` also have:
 ## Fonts and icons
 
 `Library:LoadFont({ Name = "ValleySans" })` before creating the window (needs `writefile`, `isfile`, `getcustomasset`). Icons are Lucide names such as `"zap"`, or an asset id. `Library:PreloadIcons()` fetches the set early.
+
+## Key window
+
+`KeyUI.lua` is separate from the library and returns `KeyUI`.
+
+```lua
+local KeyUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/KeyUI.lua"))()
+local window = KeyUI.new({
+    Verify = function(key)
+        return false, "Connect this to your key server"
+    end,
+    OnSuccess = function(key) end,
+    GetKeyLink = "https://example.com/getkey",
+})
+```
+
+| Option | Meaning |
+| --- | --- |
+| `Verify(key)` | Required. Return `true` to unlock, or `false, message`. It may yield; it times out after 15 seconds |
+| `OnSuccess(key)` | Runs after the window closes |
+| `GetKeyLink`, `DiscordLink`, `PremiumLink` | Copied to the clipboard. Leave one out to hide its button |
+| `SupportedGames` | List of names |
+| `Title`, `GameName` | Default `Feather Hub` and the current game's name |
+| `SaveKey`, `FolderName` | An accepted key is saved and checked again next run; default folder `FeatherHub` |
+
+Methods: `window:Destroy()`, `window:Redeem()`, `window:SetStatus(text, color)`.
+
+A check inside the script can be read and edited by anyone who runs it, so real keys need to be checked by a server.

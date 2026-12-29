@@ -322,6 +322,7 @@ function KeyUI.new(options)
                 writefile(keyPath, key)
             end
         end)
+        redeem.Text = "Unlocked"
         self:SetStatus("Key accepted. Loading...", COLORS.Good)
         task.delay(0.8, function()
             if self.Destroyed then
@@ -460,7 +461,8 @@ function KeyUI.new(options)
             local found, info = pcall(function()
                 return MarketplaceService:GetProductInfo(game.PlaceId)
             end)
-            gameName.Text = found and info.Name or "This game"
+            local name = found and info.Name:gsub("%b[]", ""):gsub("^%s+", ""):gsub("%s+$", "") or ""
+            gameName.Text = name ~= "" and name or "This game"
         end
         if not self.Destroyed then
             subtitle.Text = "Paste it below to load " .. gameName.Text .. "."
