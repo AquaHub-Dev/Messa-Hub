@@ -1,4 +1,6 @@
-# Messa Hub UI
+# Feather Hub UI
+
+<p><img src="assets/logo.png" alt="Feather Hub logo" width="120"></p>
 
 A single-file Roblox UI library for executor scripts.
 
@@ -22,7 +24,7 @@ Open the **Test** tab and press **Run self-test**.
 ```lua
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/Source.lua"))()
 
-local Window = Library:CreateMessaHubWindow({
+local Window = Library:CreateFeatherHubWindow({
     Name = "My Hub",
     ToggleUIKeybind = "RightControl",
     ConfigurationSaving = { FolderName = "MyHub" },
@@ -54,7 +56,7 @@ Your executor needs `loadstring` and `game:HttpGet`. Configs need file functions
 ## Home page
 
 ```lua
-local Window = Library:CreateMessaHubWindow({
+local Window = Library:CreateFeatherHubWindow({
     Name = "My Hub",
     Home = {
         Stats = { "FPS", "Ping", "Memory", "Session", "Friends" },
@@ -85,7 +87,7 @@ Library:RegisterTheme("Orange", { Accent = "#FF8A3D" })
 Library:SetTheme("Orange")
 ```
 
-The built-in theme is `Messa`.
+The built-in theme is `Feather`.
 
 ## Files
 

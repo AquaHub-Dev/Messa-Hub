@@ -1,14 +1,14 @@
--- Messa Hub UI example. It only drives the UI and never touches the game.
+-- Feather Hub UI example. It only drives the UI and never touches the game.
 -- Run it, open the Test tab and press "Run self-test", then try the rest by hand.
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/Source.lua"))()
 
-local Window = Library:CreateMessaHubWindow({
-    Name = "Messa Hub",
+local Window = Library:CreateFeatherHubWindow({
+    Name = "Feather Hub",
     LoadingSubtitle = "Example",
     ToggleUIKeybind = "RightControl",
     ConfigurationSaving = {
         Enabled = true, -- false turns saving, loading and autoload off
-        FolderName = "MessaHubExample",
+        FolderName = "FeatherHubExample",
     },
     ToggleButton = { Platform = "Both" },
     Home = {
@@ -54,7 +54,7 @@ Switches:CreateButton({ Name = "Click twice", Confirm = true, Callback = functio
 Switches:CreateButton({ Name = "Hold", HoldToConfirm = 1, Callback = function() Activity:Push("Held for one second") end })
 Switches:CreateButtonRow({
     { Name = "Notify", Callback = function()
-        Window:Notify({ Title = "Messa Hub", Content = "Notifications work", Type = "Success", Duration = 4 })
+        Window:Notify({ Title = "Feather Hub", Content = "Notifications work", Type = "Success", Duration = 4 })
     end },
     { Name = "Confirm", Callback = function()
         Window:Confirm({ Title = "Are you sure?", Content = "This is only a test", ConfirmText = "Yes",
@@ -76,7 +76,7 @@ Lists:CreateOrderList({ Name = "Priority", Items = { "First", "Second", "Third" 
 local TextBox = Values:CreateInput({ Name = "Text", PlaceholderText = "Type something", Flag = "ExText", Callback = record("Text") })
 local Number = Values:CreateInput({ Name = "Number", PlaceholderText = "0", Numeric = true, Flag = "ExNumber", Callback = record("Number") })
 local Keybind = Values:CreateKeybind({ Name = "Keybind", CurrentKeybind = "F", Flag = "ExKey", Callback = function() Activity:Push("Keybind pressed") end })
-local Picker = Values:CreateColorPicker({ Name = "Color", Color = Color3.fromRGB(122, 142, 255), Flag = "ExColor",
+local Picker = Values:CreateColorPicker({ Name = "Color", Color = Color3.fromRGB(163, 88, 245), Flag = "ExColor",
     Callback = function(color) Activity:Push("Color: #" .. color:ToHex()) end })
 
 -- Display -------------------------------------------------------------------
@@ -137,7 +137,7 @@ local function selfTest()
             failed += 1
             local why = ran and "wrong value" or tostring(result)
             Results:Push("FAIL  " .. name .. ": " .. why)
-            warn("[MessaHub test] " .. name .. ": " .. why)
+            warn("[FeatherHub test] " .. name .. ": " .. why)
         end
     end
 
@@ -162,7 +162,7 @@ local function selfTest()
     end)
     check("flags", function() return Library.Flags.ExSlider == Slider end)
     check("custom theme", function()
-        return Library:RegisterTheme("Example", { Accent = "#FF8A3D" }) and Library:SetTheme("Example") and Library:SetTheme("Messa")
+        return Library:RegisterTheme("Example", { Accent = "#FF8A3D" }) and Library:SetTheme("Example") and Library:SetTheme("Feather")
     end)
 
     if type(writefile) == "function" and type(readfile) == "function" then

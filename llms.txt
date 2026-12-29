@@ -1,6 +1,6 @@
-# Messa Hub UI
+# Feather Hub UI
 
-> Messa Hub UI is a single-file Luau UI library for Roblox executor scripts: a window with sidebar tabs, sub tabs, two-column groupboxes, controls, search, a Home tab, notifications, dialogs, saved configs, themes and a draggable Dynamic Island when minimized. This file is the reference for language models writing scripts with it. Use only the names listed here. If something is missing, read `Source.lua` instead of guessing.
+> Feather Hub UI is a single-file Luau UI library for Roblox executor scripts: a window with sidebar tabs, sub tabs, two-column groupboxes, controls, search, a Home tab, notifications, dialogs, saved configs, themes and a draggable Dynamic Island when minimized. This file is the reference for language models writing scripts with it. Use only the names listed here. If something is missing, read `Source.lua` instead of guessing.
 
 ## Files
 
@@ -20,7 +20,7 @@ It runs in an executor. It is not a Studio ModuleScript, so never use `require`.
 ## Skeleton
 
 ```lua
-local Window = Library:CreateMessaHubWindow({
+local Window = Library:CreateFeatherHubWindow({
     Name = "My Hub",
     LoadingSubtitle = "by me",
     ToggleUIKeybind = "RightControl",
@@ -54,14 +54,14 @@ Window:LoadAutoload()
 
 ## Window
 
-`Library:CreateMessaHubWindow(options)` creates the window. `Library:CreateWindow(options)` is the same without the appearance methods.
+`Library:CreateFeatherHubWindow(options)` creates the window. `Library:CreateWindow(options)` is the same without the appearance methods.
 
 | Option | Meaning |
 | --- | --- |
-| `Name`, `LoadingSubtitle` | Title (default `Messa Hub`) and subtitle |
+| `Name`, `LoadingSubtitle` | Title (default `Feather Hub`) and subtitle |
 | `ToggleUIKeybind` | KeyCode name or `Enum.KeyCode`, default RightControl |
-| `ConfigurationSaving` | `{ FolderName, FileName }`. Default folder `MessaHub`. `Enabled = false` turns configs off: saving, loading, deleting and autoload return `false` |
-| `Theme` | Theme name or colour table, default `Messa` |
+| `ConfigurationSaving` | `{ FolderName, FileName }`. Default folder `FeatherHubConfigs`. `Enabled = false` turns configs off: saving, loading, deleting and autoload return `false` |
+| `Theme` | Theme name or colour table, default `Feather` |
 | `Size`, `MinSize`, `MaxSize` | `UDim2`, `Vector2`, `Vector2` |
 | `UIScale`, `AdaptiveSize` | 0.6 to 1.5; scale with the screen (default on) |
 | `Density`, `CornerRadius` | `Compact`, `Default` or `Comfortable`; 0 to 20 |
@@ -152,7 +152,7 @@ Editable tables: give columns a `Type` (`Text`, `Number`, `Toggle`, or `Dropdown
 
 ## Themes
 
-One theme is built in: `Messa`. `Library:RegisterTheme(name, colors)` adds another from any of `Background`, `Surface`, `Surface2`, `Surface3`, `Stroke`, `StrokeHover`, `Accent`, `AccentDark`, `Text`, `Muted`, `Success`, `Warning`, `Error` (Color3 or `"#RRGGBB"`); missing keys are taken from the current theme. `Library:SetTheme(nameOrTable)` applies it. `CreateThemeManager({ Side })` lets players edit colours and layout.
+One theme is built in: `Feather`. `Library:RegisterTheme(name, colors)` adds another from any of `Background`, `Surface`, `Surface2`, `Surface3`, `Stroke`, `StrokeHover`, `Accent`, `AccentDark`, `Text`, `Muted`, `Success`, `Warning`, `Error` (Color3 or `"#RRGGBB"`); missing keys are taken from the current theme. `Library:SetTheme(nameOrTable)` applies it. `CreateThemeManager({ Side })` lets players edit colours and layout.
 
 ```lua
 Library:RegisterTheme("Orange", { Accent = "#FF8A3D" })
@@ -161,7 +161,7 @@ Library:SetTheme("Orange")
 
 Colour keys also work as rich text tags: `<Success>Online</Success>`. `Library.Colorize(text, color)` builds the tag.
 
-Windows from `CreateMessaHubWindow` also have:
+Windows from `CreateFeatherHubWindow` also have:
 
 - `SetBackgroundStyle({ Source, Transparency, Tint, ScaleType, TileSize, Dim })`. `Source` is an asset id, URL, file, `"None"`, or one of Deep Violet, Blood Red, Cyanic, Amber Glow, Bloomings, Lavender Pink.
 - `GetBackgroundStyle()`, `GetAppearance()`, `ExportAppearance()`, `ApplyAppearance(tableOrJson)`, `CreateAppearanceTab({ Name, Icon })`.

@@ -34,8 +34,8 @@ local COLORS = {
     Bad = Color3.fromRGB(255, 122, 138),
     Gold = Color3.fromRGB(240, 196, 110),
 }
-local ART_URL = "https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/741eb3a59b81d3a2caa9f29e0606d46ff7b1f4cc/assets/"
-local REMOTE = { Feather = "feather.png", Pigeon = "pigeon.png" }
+local ART_URL = "https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/209d76af6bc08a3065efddcc80aa339b1734ac61/assets/"
+local REMOTE = { Feather = "feather.png", Pigeon = "pigeon.png", Logo = "logo.png" }
 local WIDTH, HEIGHT = 760, 352
 local SHEET_FRAMES, SHEET_COLUMNS, SHEET_CELL = 8, 4, 256
 local VERIFY_TIMEOUT = 15
@@ -343,8 +343,8 @@ function KeyUI.new(options)
 
     -- Header: wordmark, supported games, minimize, close.
     local header = create("Frame", { Name = "Header", Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Active = true, Parent = body })
-    icon("Feather", 38, COLORS.Soft, { Position = UDim2.fromOffset(-6, 1), Rotation = 35, Parent = header })
-    local mark = text({ Name = "Wordmark", Position = UDim2.fromOffset(36, 4), Size = UDim2.fromOffset(180, 32), Font = Enum.Font.FredokaOne, TextSize = 26, TextColor3 = Color3.new(1, 1, 1), Text = string.upper(title), Parent = header })
+    icon("Logo", 44, Color3.new(1, 1, 1), { Name = "Logo", Position = UDim2.fromOffset(-8, -2), Parent = header })
+    local mark = text({ Name = "Wordmark", Position = UDim2.fromOffset(40, 4), Size = UDim2.fromOffset(168, 32), Font = Enum.Font.FredokaOne, TextSize = 26, TextColor3 = Color3.new(1, 1, 1), Text = string.upper(title), Parent = header })
     create("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(235, 220, 255), Color3.fromRGB(150, 92, 240)), Parent = mark })
     create("UIStroke", { Color = Color3.fromRGB(56, 24, 112), Thickness = 2, Parent = mark })
 
@@ -382,7 +382,7 @@ function KeyUI.new(options)
     end)
     corner(20).Parent = pill
     stroke(COLORS.Accent).Parent = pill
-    icon("Feather", 24, COLORS.Soft, { Position = UDim2.fromOffset(12, 8), Rotation = 35, Parent = pill })
+    icon("Logo", 28, Color3.new(1, 1, 1), { Position = UDim2.fromOffset(10, 6), Parent = pill })
 
     -- Title.
     text({ Name = "Heading", Position = UDim2.fromOffset(0, 80), Size = UDim2.new(1, 0, 0, 30), Font = Enum.Font.BuilderSansBold, TextSize = 28, Text = "Enter your key", Parent = body })
