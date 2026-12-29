@@ -11,11 +11,13 @@ local Window = Library:CreateFeatherHubWindow({
         FolderName = "FeatherHubExample",
     },
     ToggleButton = { Platform = "Both" },
+    Backdrop = { Weather = "Feathers", Mode = "UI" }, -- the default; Settings > Menu changes it
     Home = {
         Stats = { "Memory", "Session", "Friends", "FPS", "Ping" },
         Features = { "Every control", "Built-in self-test", "Configs and themes" },
         Pages = {
             { Name = "Changelog", Icon = "scroll-text", Entries = {
+                { Title = "Look", Changes = { "Falling feathers behind the menu", "Sidebar has its own colour" } },
                 { Title = "Key window", Changes = { "New Feather Hub key screen on the Test tab" } },
                 { Title = "Configs", Changes = { "ConfigurationSaving.Enabled = false now turns saving off" } },
                 { Title = "Home page", Changes = { "Accurate FPS", "Server buttons ask first", "Greeting by time of day" } },
@@ -171,6 +173,16 @@ local function selfTest()
         local alone = Library:GetTheme().Surface == before.Surface
         Library:SetTheme(before, true)
         return painted and alone and Window.SidebarFill.BackgroundColor3 == before.Sidebar
+    end)
+
+    check("feather weather", function()
+        local weather, mode = Window.Weather, Window.WeatherMode
+        Window:SetWeather("Feathers")
+        Window:SetWeatherMode("UI")
+        local set = Window.Weather == "Feathers" and Window.WeatherMode == "UI" and #Window._weatherParticles > 0
+        Window:SetWeather(weather)
+        Window:SetWeatherMode(mode)
+        return set
     end)
 
     if type(writefile) == "function" and type(readfile) == "function" then

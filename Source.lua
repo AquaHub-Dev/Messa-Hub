@@ -436,16 +436,21 @@ pcall(function()
     if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder(folder) then
         makefolder(folder)
     end
-    local path = folder .. "/FeatherHubLogo.png"
-    local png = decodeBase64(EMBEDDED_LOGO)
-    local fresh = type(isfile) == "function" and type(readfile) == "function" and isfile(path) and readfile(path) == png
-    if not fresh then
-        writefile(path, png)
+    local function load(name, file, data)
+        local path = folder .. "/" .. file
+        local png = decodeBase64(data)
+        local fresh = type(isfile) == "function" and type(readfile) == "function" and isfile(path) and readfile(path) == png
+        if not fresh then
+            writefile(path, png)
+        end
+        local asset = getcustomasset(path)
+        if type(asset) == "string" and asset ~= "" then
+            Assets[name] = asset
+        end
     end
-    local asset = getcustomasset(path)
-    if type(asset) == "string" and asset ~= "" then
-        Assets.Logo = asset
-    end
+    load("Logo", "FeatherHubLogo.png", EMBEDDED_LOGO)
+    -- A light grey 64px feather for the weather, tinted with the accent.
+    load("Feather", "FeatherHubFeather.png", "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")
 end)
 local Fonts = Library.Fonts
 
@@ -10739,11 +10744,11 @@ function Tab:ThemeManager(opts)
         menu = self:Groupbox({ Name = opts.MenuName or "Menu", Icon = opts.MenuIcon or "monitor", Side = opts.MenuSide or opts.Side })
         menu._manager = true
     end
-    local labels = { None = "None", Snow = "Snow", Rain = "Rain", Ember = "Hell Fire", Sakura = "Sakura", Fireflies = "Fireflies", Matrix = "Matrix" }
+    local labels = { None = "None", Feathers = "Feathers", Snow = "Snow", Rain = "Rain", Ember = "Hell Fire", Sakura = "Sakura", Fireflies = "Fireflies", Matrix = "Matrix" }
     if window._backdrop and opts.Weather ~= false then
         weather = menu:Dropdown({
             Name = "Weather",
-            Options = { "Snow", "Rain", "Hell Fire", "Sakura", "Fireflies", "Matrix", "None" },
+            Options = { "Feathers", "Snow", "Rain", "Hell Fire", "Sakura", "Fireflies", "Matrix", "None" },
             Default = labels[window.Weather] or "None",
             AllowNone = false,
             Callback = function(name)
@@ -17315,11 +17320,13 @@ function Window:_settleTransition()
 end
 
 -- Backdrop: a black tint over the game while the window is up, with an
--- optional weather layer (rain, snow or hell fire embers) drifting through it.
+-- optional weather layer (feathers, rain, snow, embers...) drifting through it.
 -- It fades out when the window is minimized or hidden and sweeps back in with
 -- a gust when it comes back.
 
 local WEATHER = {
+    -- Without file functions there is no Assets.Feather and the lucide feather is drawn.
+    Feathers = { Image = Assets.Feather, Icon = "feather", Count = 34 },
     -- The rain texture is a wide sheet with one faint streak down the middle
     -- (about 1/60 of its width, 57% of its height), so it is stretched much
     -- wider than the drop it draws. See RAIN_STREAK.
@@ -17339,6 +17346,8 @@ local WEATHER = {
     },
 }
 local WEATHER_NAMES = {
+    feather = "Feathers",
+    feathers = "Feathers",
     rain = "Rain",
     snow = "Snow",
     ember = "Ember",
@@ -17402,6 +17411,20 @@ local function seedParticle(kind, particle, width, height, anywhere)
         particle.Spin = roll(-60, 60)
         particle.Rotation = roll(0, 360)
         particle.Alpha = roll(0.05, 0.45)
+        particle.X = roll(0, width)
+        particle.Y = anywhere and roll(-20, height) or roll(-60, -s)
+    elseif kind == "Feathers" then
+        local s = roll(28, 50)
+        particle.Size = Vector2.new(s, s)
+        particle.VY = roll(26, 46)
+        particle.VX = roll(-5, 5)
+        particle.Sway = roll(14, 30)
+        particle.Frequency = roll(1, 1.6)
+        particle.Spin = 0
+        particle.Tilt = roll(-70, 70)
+        particle.Rotation = particle.Tilt
+        particle.Alpha = roll(0.15, 0.5)
+        particle.Color = Theme.Accent:Lerp(Color3.new(1, 1, 1), roll(0.15, 0.7))
         particle.X = roll(0, width)
         particle.Y = anywhere and roll(-20, height) or roll(-60, -s)
     elseif kind == "Sakura" then
@@ -17558,9 +17581,10 @@ function Window:_buildBackdrop(opts)
     self._dimLevel = self._backdropDim and 1 or 0
     self._weatherDensity = math.clamp(tonumber(opts.Density) or 1, 0, 3)
     self._weatherSpeed = math.clamp(tonumber(opts.Speed) or 1, 0.1, 3)
-    self.Weather = weatherName(opts.Weather == nil and "Snow" or opts.Weather)
+    self.Weather = weatherName(opts.Weather == nil and "Feathers" or opts.Weather)
     self.WeatherMode = "Screen"
-    self:SetWeatherMode(opts.Mode)
+    -- Feathers fall inside the window unless the script asks for the screen.
+    self:SetWeatherMode(opts.Mode == nil and self.Weather == "Feathers" and "UI" or opts.Mode)
     self:_rebuildWeather()
     table.insert(self._frameSteps, function(deltaTime)
         self:_stepBackdrop(deltaTime)
@@ -17643,12 +17667,15 @@ function Window:_rebuildWeather()
             instance = create("ImageLabel", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 BackgroundTransparency = 1,
-                Image = definition.Image,
+                Image = definition.Image or "",
                 ImageTransparency = 1,
                 ScaleType = definition.Stretch and Enum.ScaleType.Stretch or Enum.ScaleType.Fit,
                 ZIndex = 2,
                 Parent = self._weatherField,
             })
+            if definition.Icon and not definition.Image then
+                applyIcon(instance, definition.Icon)
+            end
         end
         local particle = { Label = instance, Property = property }
         seedParticle(self.Weather, particle, size.X, size.Y, true)
@@ -17724,6 +17751,16 @@ function Window:_stepBackdrop(deltaTime)
             -- Flicker, and burn out on the way up.
             alpha *= math.clamp(particle.Y / (height * 0.85), 0, 1) ^ 0.6
             alpha *= 0.75 + math.sin(particle.Time * 9 + particle.Phase) * 0.25
+        elseif kind == "Feathers" then
+            -- A pendulum: tips into each swing and sinks faster through the middle.
+            local angle = particle.Time * particle.Frequency + particle.Phase
+            particle.Rotation = particle.Tilt + math.cos(angle) * 34
+            y += math.sin(angle * 2) * particle.Sway * 0.25
+            if self.WeatherMode == "UI" then
+                -- Rotated images are not clipped by the window, so fade before the edge.
+                local edge = math.min(x, width - x, y, height - y) - particle.Size.X * 0.7
+                alpha *= math.clamp(edge / 28, 0, 1)
+            end
         elseif kind == "Sakura" then
             -- Flip: the petal narrows and widens as it turns over.
             local turn = math.abs(math.cos(particle.Time * particle.Flutter + particle.Phase))
