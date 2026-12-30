@@ -251,7 +251,7 @@ Actions:CreateButton({ Name = "Open key window", Desc = "Feather Hub key screen.
     local KeyUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/KeyUI.lua"))()
     KeyUI.new({
         SaveKey = false,
-        Handoff = false, -- the hub is already open here; KeyExample.lua shows the handover
+        Handoff = false, -- the hub is already open here; Loader.lua shows the handover
         -- Demo check only. A real script asks its key server here.
         Verify = function(key)
             return key == "1", "That key is not valid."
@@ -259,8 +259,6 @@ Actions:CreateButton({ Name = "Open key window", Desc = "Feather Hub key screen.
         OnSuccess = function()
             Activity:Push("Key accepted")
         end,
-        GetKeyLink = "https://example.com/getkey",
-        DiscordLink = "discord.gg/example",
         SupportedGames = { "Blox Fruits" },
     })
 end })

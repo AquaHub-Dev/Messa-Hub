@@ -5907,7 +5907,7 @@ end
 -- share registration, so the layers stack at the same size and position.
 local LoaderArt = {
     -- The commit the art is downloaded from.
-    Sha = "321ac030c6bbc0e8c723bb9f74df729e41cc4c32",
+    Sha = "29e3fa28a42cba695034d76e0f75a4dbd9b69d08",
     Url = "https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/%s/assets/",
     Folder = "FeatherHubAssets",
     -- Bumping the prefix makes everyone download the art again.

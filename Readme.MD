@@ -12,15 +12,17 @@ A single-file Roblox UI library for executor scripts.
 - One built-in theme, custom themes and backgrounds
 - Minimizes into a draggable Dynamic Island
 
-## Try it
+## Run the hub
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/Example.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/Loader.lua"))()
 ```
 
-Open the **Test** tab and press **Run self-test**.
+The key window opens first, then `Hub.lua`: movement, fly, noclip, player ESP, lighting, FPS boost, server tools, configs and themes, in any game.
 
-## Use it
+The keys, the Get key link, the Discord link and per-game scripts are set in `CONFIG` at the top of `Loader.lua`. A link left as `nil` hides its button. Anyone can read the keys in that file, so point `checkKey` at a key server before a real release.
+
+## Use the library
 
 ```lua
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/Source.lua"))()
@@ -91,11 +93,7 @@ If there is no call for 60 seconds the window opens anyway. `Window:PlayLoader()
 
 Load the library inside `OnSuccess` and the two join up: the pigeon flies off with the key and drops a feather, which flies straight into the logo's hexagon. The loading screen then takes the logo over.
 
-```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/KeyExample.lua"))()
-```
-
-The test key is `1`. Set `Handoff = false` if `OnSuccess` doesn't open a Feather Hub window.
+`Loader.lua` is a complete script that does this. Its pictures are downloaded once into the `FeatherHub` folder. Set `Handoff = false` if `OnSuccess` doesn't open a Feather Hub window.
 
 ## Unload
 
@@ -124,10 +122,12 @@ The built-in theme is `Feather`. Change only the left sidebar with `Library:SetT
 
 | File | What it is |
 | --- | --- |
+| [`Loader.lua`](Loader.lua) | What people run: key window, then the hub |
+| [`Hub.lua`](Hub.lua) | The hub for any game |
 | [`Source.lua`](Source.lua) | The library |
-| [`Example.lua`](Example.lua) | Every control, with a self-test |
+| [`Example.lua`](Example.lua) | Library demo: every control, with a self-test |
 | [`KeyUI.lua`](KeyUI.lua) | Feather Hub key window. Options are in `llms.txt` |
-| [`KeyExample.lua`](KeyExample.lua) | Key window leading into the hub |
+| [`scripts/`](scripts) | Scripts for single games |
 | [`llms.txt`](llms.txt) | Full API reference. Give it to an AI assistant so it writes correct code |
 
 ## What it downloads
