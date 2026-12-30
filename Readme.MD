@@ -95,7 +95,7 @@ Load the library inside `OnSuccess` and the two join up: the pigeon flies off wi
 loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/KeyExample.lua"))()
 ```
 
-The test key is `FEATHER-TEST`. Set `Handoff = false` if `OnSuccess` doesn't open a Feather Hub window.
+The test key is `1`. Set `Handoff = false` if `OnSuccess` doesn't open a Feather Hub window.
 
 ## Unload
 

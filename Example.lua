@@ -15,13 +15,14 @@ local Window = Library:CreateFeatherHubWindow({
     ToggleButton = { Platform = "Both" },
     AutoDPI = true, -- the default: sizes everything to the player's screen
     OnUnload = function() running = false end, -- the power button, or Unload on the Test tab
-    Loading = { Steps = { "Preparing interface", "Loading icons", "Almost there" } },
+    Loading = { Steps = { "preparing interface", "loading icons", "almost there" } },
     Backdrop = { Weather = "Feathers", Mode = "UI" }, -- the default; Settings > Menu changes it
     Home = {
         Stats = { "Memory", "Session", "Friends", "FPS", "Ping" },
         Features = { "Every control", "Built-in self-test", "Configs and themes" },
         Pages = {
             { Name = "Changelog", Icon = "scroll-text", Entries = {
+                { Title = "New logo lettering", Changes = { "The key window spells the logo, and the pigeon carries its f in and drops it into place", "After the key is accepted the pigeon carries the loading screen's feather", "The loading screen uses the logo's font" } },
                 { Title = "Auto DPI", Changes = { "The hub, loading screen, island, notifications and floating button grow with 1440p and 4K screens and big tablets", "The key window, pigeon and feather follow the same size", "Turn it off in Settings with Auto DPI" } },
                 { Title = "Phones", Changes = { "Bigger text: the window fits the screen by size instead of shrinking everything", "The floating button no longer covers the sidebar" } },
                 { Title = "Loading screen", Changes = { "See-through, so the game shows behind it", "Power button in the header unloads the hub", "Logo and feather fill up with a percentage", "Scripts can drive the progress themselves", "Replay it from the Test tab" } },
@@ -246,14 +247,14 @@ end
 
 Actions:CreateButton({ Name = "Run self-test", Desc = "Changes the controls and reads them back", Style = "Primary",
     Callback = function() task.spawn(selfTest) end })
-Actions:CreateButton({ Name = "Open key window", Desc = "Feather Hub key screen. Test key: FEATHER-TEST", Callback = function()
+Actions:CreateButton({ Name = "Open key window", Desc = "Feather Hub key screen. Test key: 1", Callback = function()
     local KeyUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/KeyUI.lua"))()
     KeyUI.new({
         SaveKey = false,
         Handoff = false, -- the hub is already open here; KeyExample.lua shows the handover
         -- Demo check only. A real script asks its key server here.
         Verify = function(key)
-            return key == "FEATHER-TEST", "That key is not valid."
+            return key == "1", "That key is not valid."
         end,
         OnSuccess = function()
             Activity:Push("Key accepted")
