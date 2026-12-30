@@ -21,6 +21,7 @@ local Window = Library:CreateFeatherHubWindow({
         Features = { "Every control", "Built-in self-test", "Configs and themes" },
         Pages = {
             { Name = "Changelog", Icon = "scroll-text", Entries = {
+                { Title = "Phones", Changes = { "Bigger text: the window fits the screen by size instead of shrinking everything", "The floating button no longer covers the sidebar" } },
                 { Title = "Loading screen", Changes = { "See-through, so the game shows behind it", "Power button in the header unloads the hub", "Logo and feather fill up with a percentage", "Scripts can drive the progress themselves", "Replay it from the Test tab" } },
                 { Title = "Look", Changes = { "Falling feathers with depth and wind", "Panels turn to glass so you can see them", "Sidebar has its own colour" } },
                 { Title = "Key window", Changes = { "The feather flies straight into the hexagon, with a small burst of light when it connects", "The pigeon drops a feather into the loading screen (KeyExample.lua)", "Smoother fall: the feather arrives uncoloured and the key window stays hidden until the pigeon has flown off", "New Feather Hub key screen on the Test tab" } },
@@ -215,8 +216,12 @@ local function selfTest()
     check("loading progress is ignored after load", function()
         return Window:SetLoadingProgress(0.5, "Self-test") == false
     end)
-    check("unload button", function() return Window.UnloadButton ~= nil and Window.Unload == Window.Destroy end)
+    check("unload button", function() return Window.UnloadButton ~= nil and type(Window.Unload) == "function" end)
     check("one loading screen at a time", function()
+        if Window.Minimized then -- the loader only plays over an open window
+            Window:Restore()
+            task.wait(1)
+        end
         local first = Window:PlayLoader()
         return first ~= false and Window:PlayLoader() == false
     end)

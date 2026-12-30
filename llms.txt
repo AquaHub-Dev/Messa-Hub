@@ -65,13 +65,13 @@ Window:LoadAutoload()
 | `ToggleUIKeybind` | KeyCode name or `Enum.KeyCode`, default RightControl |
 | `ConfigurationSaving` | `{ FolderName, FileName }`. Default folder `FeatherHubConfigs`. `Enabled = false` turns configs off: saving, loading, deleting and autoload return `false` |
 | `Theme` | Theme name or colour table, default `Feather` |
-| `Size`, `MinSize`, `MaxSize` | `UDim2`, `Vector2`, `Vector2` |
+| `Size`, `MinSize`, `MaxSize` | `UDim2`, `Vector2`, `Vector2`. On phones `Size` is the largest size: the window gets shorter and narrower (not below `MinSize`, default 480x360) so text stays readable |
 | `UIScale`, `AdaptiveSize` | 0.6 to 1.5; scale with the screen (default on) |
 | `Density`, `CornerRadius` | `Compact`, `Default` or `Comfortable`; 0 to 20 |
 | `Icon` | Lucide name or asset id. It also replaces the feather art on the loading screen |
 | `Home` | Table, or `false` for no Home tab |
 | `Search`, `Profile`, `SaveSize` | `false` turns each off |
-| `ToggleButton` | `{ Platform = "Both" or "Mobile", Size, Position, Enabled }` |
+| `ToggleButton` | `{ Platform = "Both" or "Mobile", Size, Position, Enabled }`. On phones it hides while the open window covers it |
 | `Backdrop` | `{ Weather = "Feathers", Mode = "UI" }` by default: feathers fall inside the window, and the sidebar, groupboxes and Home cards turn slightly see-through so they show. `Mode = "Screen"` covers the whole screen (default for the other weathers). `false` removes it |
 | `Loading` | `false`, or `{ Title, Subtitle, Steps, Duration, Manual }`. See Loading screen |
 | `UnsupportedExecutor` | `false` skips the warning, or `{ Block, Title, Text }`. Also `SupportedExecutors` |

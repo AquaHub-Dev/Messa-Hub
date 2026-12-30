@@ -4994,6 +4994,7 @@ function Library.Window(_, opts)
     table.insert(self._connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
         self:_fitToScreen()
         self:_clampToScreen()
+        self:_refreshToggleButton()
     end))
     local toggleOpts = opts.ToggleButton
     if toggleOpts == nil or toggleOpts == true then
@@ -7172,12 +7173,26 @@ function Window:_toggleButtonAllowed()
     return self._toggleEnabled and (TOUCH or self._togglePlatform == "Both")
 end
 
+-- On a phone the open window reaches over the button, which would sit on top of
+-- the sidebar. The header minimizes the window there, and that brings it back.
+function Window:_coversToggleButton()
+    if not TOUCH or self.Minimized or not self.Open then
+        return false
+    end
+    local button, root = self.ToggleButton, self.Root
+    local buttonCentre = button.AbsolutePosition + button.AbsoluteSize / 2
+    local rootCentre = root.AbsolutePosition + root.AbsoluteSize * root.AnchorPoint
+    local reach = self:GetSize() * (self._fitScale or 1) * 0.5 + Vector2.one * self._toggleSize / 2
+    local apart = buttonCentre - rootCentre
+    return math.abs(apart.X) < reach.X and math.abs(apart.Y) < reach.Y
+end
+
 function Window:_refreshToggleButton()
     local button = self.ToggleButton
     if not button then
         return
     end
-    local shown = self._introDone and not self._destroyed and self:_toggleButtonAllowed()
+    local shown = self._introDone and not self._destroyed and self:_toggleButtonAllowed() and not self:_coversToggleButton()
     if shown and not button.Visible then
         button.Visible = true
         button.Size = UDim2.fromOffset(0, 0)
