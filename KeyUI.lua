@@ -703,7 +703,7 @@ function KeyUI.new(options)
     -- Unseen until the intro fades it in or, without one, until it is complete.
     local root = create("Frame", { Name = "Window", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(WIDTH, HEIGHT), BackgroundTransparency = 1, Parent = gui })
     local scale = create("UIScale", { Parent = root })
-    local pillScale = create("UIScale") -- the minimized pill's, made further down
+    local pillScale = create("UIScale", {}) -- the minimized pill's, made further down
     local autoDPI = options.AutoDPI ~= false
     local animator = Animator.new()
     self.Animator = animator
