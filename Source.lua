@@ -4930,18 +4930,29 @@ function Library.Window(_, opts)
     self:_enableDrag()
     self.MaxSize = opts.MaxSize
     self.KeepOnScreen = opts.KeepOnScreen ~= false
+    self._designSize = Vector2.new(size.X.Offset, size.Y.Offset)
+    self._autoSize = true -- until the player or the script picks a size
     self:_enableResize(opts.MinSize or Vector2.new(480, 360))
     -- The window's exact size rides along in configs as a hidden flag.
     if opts.SaveSize ~= false then
         local window = self
         local sizeFlag = { _type = "WindowSize", _listeners = {} }
         function sizeFlag:Get()
-            local current = window:GetSize()
+            -- A phone's automatic size stays out of configs shared with a PC.
+            local current = window._autoSize and window._designSize or window:GetSize()
             return { Width = current.X, Height = current.Y }
         end
         function sizeFlag:Set(value)
             if type(value) == "table" and tonumber(value.Width) and tonumber(value.Height) then
-                window:SetSize(Vector2.new(tonumber(value.Width), tonumber(value.Height)))
+                local saved = Vector2.new(tonumber(value.Width), tonumber(value.Height))
+                -- A size saved on a bigger screen would shrink the text here.
+                if TOUCH then
+                    local fits = Library._touchSize(saved, window.Gui.AbsoluteSize, window._uiScale or 1, window._minSize)
+                    if fits ~= UDim2.fromOffset(saved.X, saved.Y) then
+                        return
+                    end
+                end
+                window:SetSize(saved)
             end
         end
         local flag = type(opts.SaveSize) == "string" and opts.SaveSize or "__WindowSize"
@@ -6911,6 +6922,11 @@ function Window:_fitToScreen(instant)
     if viewport.X == 0 or viewport.Y == 0 then
         return
     end
+    -- Phones: shrinking the whole window to fit leaves the text too small to
+    -- read, so it gets shorter and narrower first and keeps near full scale.
+    if TOUCH and self._autoSize and not self._resizeActive then
+        self.Root.Size = Library._touchSize(self._designSize, viewport, self._uiScale or 1, self._minSize)
+    end
     local size = self.Root.Size
     -- The player's UI scale, times the adaptive factor for this screen, shrunk
     -- further when the window wouldn't fit.
@@ -6924,6 +6940,16 @@ function Window:_fitToScreen(instant)
             tween(self.Scale, { Scale = self._fitScale }, 0.2)
         end
     end
+end
+
+-- The window size for a touch screen: the script's own size, cut down to what
+-- the screen can show at 90% scale (times the player's UI scale), within MinSize.
+function Library._touchSize(design, viewport, uiScale, minSize)
+    local readable = 0.9 * uiScale
+    local function side(full, room, least)
+        return math.floor(math.max(math.min(full, (room - 24) / readable), math.min(full, least)))
+    end
+    return UDim2.fromOffset(side(design.X, viewport.X, minSize.X), side(design.Y, viewport.Y, minSize.Y))
 end
 
 -- Adaptive size: the window is drawn for a 1080p screen and grows on larger
@@ -7383,6 +7409,7 @@ function Window:_enableResize(minSize)
             applied = current
         end
         self._resizeActive = true
+        self._autoSize = false
         resizing = true
         startSize = current
         startPointer = pointerPosition()
@@ -7460,6 +7487,7 @@ function Window:SetSize(size, instant)
         math.floor(math.clamp(size.X, minSize.X, maxSize.X) + 0.5),
         math.floor(math.clamp(size.Y, minSize.Y, maxSize.Y) + 0.5)
     )
+    self._autoSize = false
     if size == self:GetSize() then
         return
     end
