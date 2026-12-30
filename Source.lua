@@ -4527,7 +4527,7 @@ function Library._registry()
 end
 
 function Library.Window(_, opts)
-    opts = normalize(opts, { Name = "Title", LoadingSubtitle = "Subtitle", ToggleUIKeybind = "Keybind" })
+    opts = normalize(opts, { Name = "Title", LoadingSubtitle = "Subtitle", ToggleUIKeybind = "Keybind", AutoDPI = "AdaptiveSize" })
 
     if type(opts.Keybind) == "string" then
         opts.Keybind = Enum.KeyCode[opts.Keybind]
@@ -4896,9 +4896,13 @@ function Library.Window(_, opts)
         BackgroundTransparency = 1,
         Parent = gui,
     })
+    local notifyScale = create("UIScale", { Parent = notifyHolder })
     local function fitToasts()
-        notifyHolder.Size = UDim2.new(0, math.min(280, gui.AbsoluteSize.X - 40), 1, -40)
+        local dpi = self:_dpi()
+        notifyScale.Scale = dpi
+        notifyHolder.Size = UDim2.new(0, math.min(280, (gui.AbsoluteSize.X - 40) / dpi), 1 / dpi, -40 / dpi)
     end
+    self:_onDpi(fitToasts)
     table.insert(self._connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitToasts))
     create("UIListLayout", {
         SortOrder = Enum.SortOrder.LayoutOrder,
@@ -6074,7 +6078,7 @@ function Window:_showLoader(opts)
     local loaderCorner = corner(loader, UDim.new(0, 12))
     local loaderStroke = stroke(loader, Theme.Stroke, 1)
     loaderStroke.Transparency = 1
-    local loaderScale = create("UIScale", { Scale = 0.97, Parent = loader })
+    local loaderScale = create("UIScale", { Scale = 0.97 * self:_dpi(), Parent = loader })
     local loaderShadow = create("ImageLabel", {
         Position = UDim2.fromOffset(-25, -25),
         Size = UDim2.new(1, 50, 1, 50),
@@ -6394,7 +6398,7 @@ function Window:_showLoader(opts)
 
     fadeIn = tween(loader, { GroupTransparency = 0 }, 0.45, Enum.EasingStyle.Quint)
     tween(loader, { Position = UDim2.fromScale(0.5, 0.5) }, 0.45, Enum.EasingStyle.Quint)
-    tween(loaderScale, { Scale = 1 }, 0.45, Enum.EasingStyle.Quint)
+    tween(loaderScale, { Scale = self:_dpi() }, 0.45, Enum.EasingStyle.Quint)
 
     local lucideReady = false
     task.spawn(function()
@@ -6496,14 +6500,14 @@ function Window:_showLoader(opts)
             return
         end
 
-        local fit = self._fitScale or 1
+        local fit = (self._fitScale or 1) / self:_dpi()
         local target = self.Root.Size
         tween(loader, {
             Size = UDim2.fromOffset(target.X.Offset * fit, target.Y.Offset * fit),
             Position = UDim2.fromScale(0.5, 0.5),
         }, 0.5, Enum.EasingStyle.Quint)
         tween(loaderCorner, { CornerRadius = UDim.new(0, Library._radius(10)) }, 0.5, Enum.EasingStyle.Quint)
-        tween(loaderScale, { Scale = 1 }, 0.5, Enum.EasingStyle.Quint)
+        tween(loaderScale, { Scale = self:_dpi() }, 0.5, Enum.EasingStyle.Quint)
 
         task.delay(0.28, function()
             self:_playIntro(true)
@@ -6923,6 +6927,7 @@ function Window:_fitToScreen(instant)
     if viewport.X == 0 or viewport.Y == 0 then
         return
     end
+    self:_refreshDpi()
     -- Phones: shrinking the whole window to fit leaves the text too small to
     -- read, so it gets shorter and narrower first and keeps near full scale.
     if TOUCH and self._autoSize and not self._resizeActive then
@@ -6953,24 +6958,54 @@ function Library._touchSize(design, viewport, uiScale, minSize)
     return UDim2.fromOffset(side(design.X, viewport.X, minSize.X), side(design.Y, viewport.Y, minSize.Y))
 end
 
--- Adaptive size: the window is drawn for a 1080p screen and grows on larger
--- ones (up to 1.75x on 4K) or shrinks a little on small laptops, so it covers
--- about the same share of any screen. 1080p-class screens, windowed or with
--- the topbar inset, stay at exactly 1. Touch screens only use the fit.
+-- Auto DPI: everything is drawn for a 1080p screen and grows on sharper ones
+-- (2x on 4K) or shrinks a little on small laptops, so it covers about the same
+-- share of any screen. 1080p-class screens, windowed or with the topbar inset,
+-- stay at exactly 1. Roblox already measures phones and tablets in points, so
+-- phones stay at 1 as well and only big tablets grow.
 function Library._adaptiveFactor(viewport)
     if TOUCH then
-        return 1
+        local factor = math.min(viewport.X / 1100, viewport.Y / 760)
+        return factor < 1.1 and 1 or math.min(math.floor(factor * 20 + 0.5) / 20, 1.4)
     end
     local factor = math.min(viewport.X / 1920, viewport.Y / 1020)
     if factor > 0.9 and factor < 1.15 then
         return 1
     end
-    return math.clamp(math.floor(factor * 20 + 0.5) / 20, 0.85, 1.75)
+    return math.clamp(math.floor(factor * 20 + 0.5) / 20, 0.85, 2)
+end
+
+-- The same factor for what sits outside the window (loading screen, island,
+-- notifications, floating buttons). These are small, so they never shrink.
+function Window:_dpi()
+    local viewport = self.Gui.AbsoluteSize
+    if self._adaptive == false or viewport.X == 0 or viewport.Y == 0 then
+        return 1
+    end
+    return math.max(Library._adaptiveFactor(viewport), 1)
+end
+
+-- Runs apply(dpi) now and again whenever the factor changes.
+function Window:_onDpi(apply)
+    self._dpiListeners = self._dpiListeners or {}
+    table.insert(self._dpiListeners, apply)
+    apply(self:_dpi())
+end
+
+function Window:_refreshDpi()
+    local dpi = self:_dpi()
+    if dpi ~= self._dpiShown then
+        self._dpiShown = dpi
+        for _, apply in ipairs(self._dpiListeners or {}) do
+            apply(dpi)
+        end
+    end
 end
 
 function Window:SetAdaptiveSize(enabled)
     self._adaptive = enabled ~= false
     self:_fitToScreen()
+    self:_refreshToggleButton()
     task.delay(0.22, function()
         if not self._destroyed then
             self:_clampToScreen()
@@ -6981,6 +7016,9 @@ end
 function Window:GetAdaptiveSize()
     return self._adaptive ~= false
 end
+
+Window.SetAutoDPI = Window.SetAdaptiveSize
+Window.GetAutoDPI = Window.GetAdaptiveSize
 
 -- UI scale: 0.6 to 1.5 on top of the automatic fit to small screens.
 function Window:SetUIScale(value)
@@ -7131,6 +7169,10 @@ function Window:_createOpenButton(opts)
         Parent = pill,
     })
     self.OpenButton = pill
+    local pillScale = create("UIScale", { Parent = pill })
+    self:_onDpi(function(dpi)
+        pillScale.Scale = dpi
+    end)
 
     local dragging, moved = false, false
     local grab = Vector2.zero
@@ -7182,7 +7224,7 @@ function Window:_coversToggleButton()
     local button, root = self.ToggleButton, self.Root
     local buttonCentre = button.AbsolutePosition + button.AbsoluteSize / 2
     local rootCentre = root.AbsolutePosition + root.AbsoluteSize * root.AnchorPoint
-    local reach = self:GetSize() * (self._fitScale or 1) * 0.5 + Vector2.one * self._toggleSize / 2
+    local reach = self:GetSize() * (self._fitScale or 1) * 0.5 + Vector2.one * self._toggleSize * self:_dpi() / 2
     local apart = buttonCentre - rootCentre
     return math.abs(apart.X) < reach.X and math.abs(apart.Y) < reach.Y
 end
@@ -7244,6 +7286,13 @@ function Window:_createToggleButton(opts)
     })
     local buttonScale = create("UIScale", { Parent = button })
     self.ToggleButton = button
+    local placed = opts.Position ~= nil
+    self:_onDpi(function(dpi)
+        buttonScale.Scale = dpi
+        if not placed then
+            button.Position = UDim2.new(0, (18 + size / 2) * dpi, 0.5, 0)
+        end
+    end)
     self._toggleStroke = buttonStroke
     self._toggleIcon = icon
     self:SetToggleButtonIcon(opts.Icon or "layout-grid")
@@ -7255,7 +7304,7 @@ function Window:_createToggleButton(opts)
             dragging = true
             moved = false
             grab = pointerPosition() - button.AbsolutePosition
-            tween(buttonScale, { Scale = 0.94 }, 0.18, Enum.EasingStyle.Quint)
+            tween(buttonScale, { Scale = 0.94 * self:_dpi() }, 0.18, Enum.EasingStyle.Quint)
         end
     end)
     table.insert(self._connections, UserInputService.InputChanged:Connect(function(input)
@@ -7267,6 +7316,7 @@ function Window:_createToggleButton(opts)
             moved = true
         end
         if moved then
+            placed = true
             button.AnchorPoint = Vector2.zero
             button.Position = UDim2.fromOffset(
                 math.clamp(point.X, 0, math.max(gui.AbsoluteSize.X - button.AbsoluteSize.X, 0)),
@@ -7279,7 +7329,7 @@ function Window:_createToggleButton(opts)
             return
         end
         dragging = false
-        tween(buttonScale, { Scale = 1 }, 0.4, Enum.EasingStyle.Quint)
+        tween(buttonScale, { Scale = self:_dpi() }, 0.4, Enum.EasingStyle.Quint)
         if moved then
             return
         end
@@ -11348,7 +11398,7 @@ function Tab:ThemeManager(opts)
     end
     if opts.AdaptiveSize ~= false then
         adaptive = menu:Toggle({
-            Name = "Adaptive Size",
+            Name = "Auto DPI",
             Default = window:GetAdaptiveSize(),
             Callback = function(value)
                 window:SetAdaptiveSize(value)
@@ -18625,7 +18675,7 @@ function Window:_buildMiniBar()
     end
     local gui = self.Gui
     local function wideWidth()
-        return math.max(1, math.min(Mini.Wide, gui.AbsoluteSize.X - 24))
+        return math.max(1, math.min(Mini.Wide, (gui.AbsoluteSize.X - 24) / self:_dpi()))
     end
 
     -- The island itself: a themed pill hanging from the top of the screen. It
@@ -19169,9 +19219,9 @@ function Window:_buildMiniBar()
 
     local function shapeFor(name)
         if name == "Expanded" then
-            return Vector2.new(wideWidth(), math.floor(expandedList.AbsoluteSize.Y + 32 + 0.5)), Mini.Radius
+            return Vector2.new(wideWidth(), math.floor(expandedList.AbsoluteSize.Y / islandScale.Scale + 32 + 0.5)), Mini.Radius
         elseif name == "Activity" then
-            return Vector2.new(wideWidth(), math.floor(math.max(activityList.AbsoluteSize.Y, 34) + 26 + 0.5)), Mini.Radius
+            return Vector2.new(wideWidth(), math.floor(math.max(activityList.AbsoluteSize.Y / islandScale.Scale, 34) + 26 + 0.5)), Mini.Radius
         end
         return Vector2.new(Mini.Width, Mini.Height), Mini.Height / 2
     end
@@ -19195,6 +19245,7 @@ function Window:_buildMiniBar()
     end
     local function islandSpot(size, from)
         local view = gui.AbsoluteSize
+        size *= self:_dpi()
         local spot = from or anchorPixels()
         local margin = 6
         local x = math.clamp(spot.X, size.X / 2 + margin, math.max(view.X - size.X / 2 - margin, size.X / 2 + margin))
@@ -19246,8 +19297,8 @@ function Window:_buildMiniBar()
         -- The iOS island gives a soft squeeze as it swells open, then springs
         -- back, so the morph reads as one elastic body rather than a resize.
         if changed and not instant and not pressed and not dragging then
-            islandScale.Scale = growing and 0.96 or 1.03
-            tween(islandScale, { Scale = 1 }, growing and 0.55 or 0.4, Enum.EasingStyle.Back)
+            islandScale.Scale = (growing and 0.96 or 1.03) * self:_dpi()
+            tween(islandScale, { Scale = self:_dpi() }, growing and 0.55 or 0.4, Enum.EasingStyle.Back)
         end
         if changed or instant then
             if mergeTween then
@@ -19335,10 +19386,11 @@ function Window:_buildMiniBar()
     function self:_miniLand()
         hovered, activityLive = false, false
         activityToken += 1
-        islandScale.Scale = 1
+        islandScale.Scale = self:_dpi()
         setMode("Compact", true)
         local size = Vector2.new(Mini.Width, Mini.Height)
         local spot = islandSpot(size)
+        size *= self:_dpi()
         return Vector2.new(spot.X - size.X / 2, spot.Y), size
     end
 
@@ -19356,7 +19408,7 @@ function Window:_buildMiniBar()
             return
         end
         if not pressed then
-            tween(islandScale, { Scale = 1.04 }, 0.18, Enum.EasingStyle.Quint)
+            tween(islandScale, { Scale = 1.04 * self:_dpi() }, 0.18, Enum.EasingStyle.Quint)
         end
         task.delay(0.12, function()
             if hoverToken == token and hovered and self.Minimized and not dragging then
@@ -19371,7 +19423,7 @@ function Window:_buildMiniBar()
         hoverToken += 1
         local token = hoverToken
         if not pressed then
-            tween(islandScale, { Scale = 1 }, 0.25, Enum.EasingStyle.Quint)
+            tween(islandScale, { Scale = self:_dpi() }, 0.25, Enum.EasingStyle.Quint)
         end
         -- A grace period: the card shifts while it morphs and clamps on
         -- screen, so a pointer grazing its edge shouldn't snap it shut.
@@ -19390,7 +19442,7 @@ function Window:_buildMiniBar()
         end
         pressed = true
         dragged = false
-        tween(islandScale, { Scale = 0.95 }, 0.12, Enum.EasingStyle.Quad)
+        tween(islandScale, { Scale = 0.95 * self:_dpi() }, 0.12, Enum.EasingStyle.Quad)
         if not self._islandLocked then
             dragFrom = Vector2.new(input.Position.X, input.Position.Y)
             dragAnchor = islandSpot(Vector2.new(Mini.Width, Mini.Height))
@@ -19408,7 +19460,7 @@ function Window:_buildMiniBar()
             dragging, dragged = true, true
             hovered = false
             setMode("Compact")
-            tween(islandScale, { Scale = 1.06 }, 0.2, Enum.EasingStyle.Quint)
+            tween(islandScale, { Scale = 1.06 * self:_dpi() }, 0.2, Enum.EasingStyle.Quint)
         end
         local spot = islandSpot(Vector2.new(Mini.Width, Mini.Height), dragAnchor + delta)
         local view = gui.AbsoluteSize
@@ -19426,7 +19478,7 @@ function Window:_buildMiniBar()
         dragFrom = nil
         if pressed then
             pressed = false
-            tween(islandScale, { Scale = 1 }, 0.35, Enum.EasingStyle.Back)
+            tween(islandScale, { Scale = self:_dpi() }, 0.35, Enum.EasingStyle.Back)
         end
         if dragging then
             dragging = false
@@ -19446,6 +19498,12 @@ function Window:_buildMiniBar()
             end)
         end
     end))
+    self:_onDpi(function(dpi)
+        islandScale.Scale = dpi
+        if island.Visible and not dragging then
+            setMode(mode, true)
+        end
+    end)
     -- Keeps the island on screen when the viewport changes size.
     table.insert(self._connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
         if island.Visible and not dragging then
@@ -19472,7 +19530,7 @@ function Window:_buildMiniBar()
         if cornerTween then cornerTween:Cancel() end
         if positionTween then positionTween:Cancel() end
         if mergeTween then mergeTween:Cancel() end
-        islandScale.Scale = 1
+        islandScale.Scale = self:_dpi()
         -- Clicked open while expanded: once the island has faded out, fold it
         -- back to the pill so the next minimize starts from it.
         task.delay(0.15, function()
@@ -19508,8 +19566,8 @@ function Window:_buildMiniBar()
         task.defer(function()
             if activityToken == token and self.Minimized and not self._destroyed and island.Parent and not hovered and not dragging then
                 setMode("Activity")
-                islandScale.Scale = 0.96
-                tween(islandScale, { Scale = 1 }, 0.4, Enum.EasingStyle.Back)
+                islandScale.Scale = 0.96 * self:_dpi()
+                tween(islandScale, { Scale = self:_dpi() }, 0.4, Enum.EasingStyle.Back)
             end
         end)
         task.delay(math.clamp(tonumber(opts.Duration) or 3, 1.5, 5), function()
@@ -19564,6 +19622,7 @@ function Window:_buildMiniBar()
     corner(bubble, UDim.new(1, 0))
     local split = create("NumberValue", { Value = 0, Parent = island })
     local splitOn = false
+    local barsScale = create("UIScale", { Parent = barsHolder })
     local pinnedLead = nil
     local function setSplit(on)
         if on == splitOn then
@@ -19573,13 +19632,14 @@ function Window:_buildMiniBar()
         barsHolder.Parent = on and bubble or meter
         barsHolder.AnchorPoint = on and Vector2.new(0.5, 0.5) or Vector2.new(0, 0)
         barsHolder.Position = on and UDim2.fromScale(0.5, 0.5) or UDim2.new()
+        barsScale.Scale = on and self:_dpi() or 1 -- the bubble has no scale of its own
         meter.Visible = not on
         tween(pinValue, { TextTransparency = on and 0 or 1 }, 0.2, Enum.EasingStyle.Quad)
         -- Buds off with a spring, and is drawn back in quicker.
         tween(split, { Value = on and 1 or 0 }, on and 0.55 or 0.3, on and Enum.EasingStyle.Back or Enum.EasingStyle.Quint)
         if on then
-            islandScale.Scale = 0.96
-            tween(islandScale, { Scale = 1 }, 0.45, Enum.EasingStyle.Back)
+            islandScale.Scale = 0.96 * self:_dpi()
+            tween(islandScale, { Scale = self:_dpi() }, 0.45, Enum.EasingStyle.Back)
         end
     end
     self:_listen("Render", function()
@@ -19591,7 +19651,7 @@ function Window:_buildMiniBar()
         end
         local origin = gui.AbsolutePosition
         local pos, size = island.AbsolutePosition - origin, island.AbsoluteSize
-        local d = math.min(size.Y, Mini.Height)
+        local d = math.min(size.Y, Mini.Height * self:_dpi())
         local gap = 6
         -- Buds off the side with room to spare: the right, or the left near
         -- the right edge of the screen.
@@ -19635,8 +19695,8 @@ function Window:_buildMiniBar()
             end
             -- A small bump, like a live activity updating.
             if rising and mode == "Compact" and island.Visible then
-                islandScale.Scale = 1.06
-                tween(islandScale, { Scale = 1 }, 0.4, Enum.EasingStyle.Back)
+                islandScale.Scale = 1.06 * self:_dpi()
+                tween(islandScale, { Scale = self:_dpi() }, 0.4, Enum.EasingStyle.Back)
             end
         end
         bigCount.Text = tostring(count)
@@ -19812,8 +19872,8 @@ function Window:Minimize()
                 return
             end
             -- 3. The island fades in on top as the ghost lands.
-            self._miniScale.Scale = 0.9
-            tween(self._miniScale, { Scale = 1 }, 0.3, Enum.EasingStyle.Quint)
+            self._miniScale.Scale = 0.9 * self:_dpi()
+            tween(self._miniScale, { Scale = self:_dpi() }, 0.3, Enum.EasingStyle.Quint)
             tween(bar, { GroupTransparency = 0 }, 0.18, Enum.EasingStyle.Quad)
             dissolve(self, ghost, ghostStroke, 0.2)
             -- Always Show: once landed as the pill, swell open into the card.
@@ -20135,7 +20195,7 @@ function Window:Notify(opts)
 
     task.defer(function()
         if outer.Parent then
-            tween(outer, { Size = UDim2.new(1, 0, 0, toast.AbsoluteSize.Y) }, 0.3, Enum.EasingStyle.Quint)
+            tween(outer, { Size = UDim2.new(1, 0, 0, toast.AbsoluteSize.Y / self:_dpi()) }, 0.3, Enum.EasingStyle.Quint)
         end
     end)
     tween(slide, { Position = UDim2.fromOffset(0, 0) }, 0.5, Enum.EasingStyle.Back)

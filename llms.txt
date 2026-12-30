@@ -66,7 +66,8 @@ Window:LoadAutoload()
 | `ConfigurationSaving` | `{ FolderName, FileName }`. Default folder `FeatherHubConfigs`. `Enabled = false` turns configs off: saving, loading, deleting and autoload return `false` |
 | `Theme` | Theme name or colour table, default `Feather` |
 | `Size`, `MinSize`, `MaxSize` | `UDim2`, `Vector2`, `Vector2`. On phones `Size` is the largest size: the window gets shorter and narrower (not below `MinSize`, default 480x360) so text stays readable |
-| `UIScale`, `AdaptiveSize` | 0.6 to 1.5; scale with the screen (default on) |
+| `UIScale` | 0.6 to 1.5, on top of auto DPI |
+| `AutoDPI` | Default on. Sizes the hub, loading screen, island, notifications and floating button to the screen: 1 at 1080p, about 1.35 at 1440p, 2 at 4K, up to 1.4 on big tablets, 1 on phones. `AdaptiveSize` is the older name |
 | `Density`, `CornerRadius` | `Compact`, `Default` or `Comfortable`; 0 to 20 |
 | `Icon` | Lucide name or asset id. It also replaces the feather art on the loading screen |
 | `Home` | Table, or `false` for no Home tab |
@@ -96,7 +97,7 @@ Home table (all optional):
 Window methods:
 
 - Layout: `CreateTab({ Name, Icon, Desc })`, `SelectTab(tab)` (the object, not its name), `Toggle(open)`, `Minimize()`, `Restore()`, `Destroy()`.
-- Look: `SetUIScale(n)`, `SetAdaptiveSize(bool)`, `SetDensity(mode)`, `SetSize(Vector2)`, `SetTransparent(bool)`, `SetBackdrop(bool)`, `SetWeather(name)` (Feathers, Rain, Snow, Ember, Sakura, Fireflies, Matrix, None), `SetWeatherMode("UI" or "Screen")`, `SetIslandStyle("Show on Hover" or "Always Show")`, `ResetIslandPosition()`.
+- Look: `SetUIScale(n)`, `SetAutoDPI(bool)`, `GetAutoDPI()`, `SetDensity(mode)`, `SetSize(Vector2)`, `SetTransparent(bool)`, `SetBackdrop(bool)`, `SetWeather(name)` (Feathers, Rain, Snow, Ember, Sakura, Fireflies, Matrix, None), `SetWeatherMode("UI" or "Screen")`, `SetIslandStyle("Show on Hover" or "Always Show")`, `ResetIslandPosition()`.
 - Loading: `SetLoadingProgress(fraction, text)`, `PlayLoader()`.
 - Other: `SetKeybind(Enum.KeyCode)`, `CopyToClipboard(text)`, `Rejoin()`, `ServerHop()`, `JoinLowestServer()`.
 
@@ -222,6 +223,7 @@ local window = KeyUI.new({
 | `SupportedGames` | List of names |
 | `Title`, `GameName` | Default `Feather Hub` and the current game's name |
 | `SaveKey`, `FolderName` | An accepted key is saved and checked again next run; default folder `FeatherHub` |
+| `AutoDPI` | Default on. Sizes the key window, pigeon and feather to the screen by the same rule as the hub |
 | `Animations` | Pigeon intro (click to skip) and unlock animation; default on. `false` turns both off. A saved key skips the intro. The art is downloaded once from `assets/`; if that fails the window opens without animations |
 
 To join the two, load the library inside `OnSuccess` and create the window there. Nothing else is needed. `KeyExample.lua` is a complete script. The handover is skipped (and both parts play normally) with `Animations = false`, `Loading = false`, a custom window `Icon`, or when the art can't be downloaded.

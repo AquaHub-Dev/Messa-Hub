@@ -386,13 +386,31 @@ function Animator:Stop()
     end
 end
 
+-- Auto DPI, by the same rule as the hub's own window: 1 on 1080p-class screens
+-- and phones, up to 2 on 4K and 1.4 on big tablets.
+local function dpiFor(view)
+    if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+        local factor = math.min(view.X / 1100, view.Y / 760)
+        return factor < 1.1 and 1 or math.min(math.floor(factor * 20 + 0.5) / 20, 1.4)
+    end
+    local factor = math.min(view.X / 1920, view.Y / 1020)
+    return factor < 1.15 and 1 or math.min(math.floor(factor * 20 + 0.5) / 20, 2)
+end
+
+-- How big the pigeon and its sparks are drawn. His pictures are 256 pixels, so
+-- past 1.6 he would only get blurry.
+local function animationUnit(view, autoDPI)
+    local most = autoDPI and math.min(1.15 * dpiFor(view), 1.6) or 1.15
+    return math.clamp(math.min(view.X / 1280, view.Y / 720), 0.55, most)
+end
+
 -- The feather the pigeon loses, and the loading screen's logo for it to land in.
 -- The empty hexagon appears while it falls; it lands straight in its place there and
 -- the ring lights up. The logo then waits for the loading screen to claim it through
 -- env.FeatherHandoff. It has its own gui, so it outlives the key window.
 -- art.Glow and art.Connect may be missing; the landing just shows less light then.
 -- onFallen runs once: when the landing is over, or as soon as it is cut short.
-local function dropFeather(host, art, x, y, pushX, pushY, unit, onFallen)
+local function dropFeather(host, autoDPI, art, x, y, pushX, pushY, unit, onFallen)
     local env = getgenv and getgenv() or _G
     if env.FeatherHandoffStop then
         pcall(env.FeatherHandoffStop)
@@ -532,7 +550,7 @@ local function dropFeather(host, art, x, y, pushX, pushY, unit, onFallen)
             findTarget()
         end
 
-        local size = math.min(LOGO_SIZE, math.min(view.X, view.Y) * 0.55)
+        local size = math.min(LOGO_SIZE * (autoDPI and dpiFor(view) or 1), math.min(view.X, view.Y) * 0.55)
         local centreX, centreY = view.X / 2, view.Y / 2 - LOGO_RISE / LOGO_SIZE * size
         local contact = clock - FALL_TIME
         local waited = math.max(contact - CONNECT_TIME, 0)
@@ -685,6 +703,8 @@ function KeyUI.new(options)
     -- Unseen until the intro fades it in or, without one, until it is complete.
     local root = create("Frame", { Name = "Window", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(WIDTH, HEIGHT), BackgroundTransparency = 1, Parent = gui })
     local scale = create("UIScale", { Parent = root })
+    local pillScale = create("UIScale") -- the minimized pill's, made further down
+    local autoDPI = options.AutoDPI ~= false
     local animator = Animator.new()
     self.Animator = animator
     local baseScale, pop = 1, 1
@@ -694,7 +714,8 @@ function KeyUI.new(options)
     local function fit()
         local view = gui.AbsoluteSize
         if view.X > 0 and view.Y > 0 then
-            baseScale = math.min(1, (view.X - 24) / WIDTH, (view.Y - 48) / HEIGHT)
+            baseScale = math.min(autoDPI and dpiFor(view) or 1, (view.X - 24) / WIDTH, (view.Y - 48) / HEIGHT)
+            pillScale.Scale = autoDPI and dpiFor(view) or 1
             applyScale()
         end
     end
@@ -830,6 +851,7 @@ function KeyUI.new(options)
         root.Visible = true
         animator:Run("ambient", ambient)
     end)
+    pillScale.Parent = pill
     corner(20).Parent = pill
     stroke(COLORS.Accent).Parent = pill
     icon("Feather", 24, COLORS.Soft, { Position = UDim2.fromOffset(12, 8), Rotation = 35, Parent = pill })
@@ -1025,7 +1047,7 @@ function KeyUI.new(options)
         buildStage()
         logo.ImageTransparency = 1
         local view = gui.AbsoluteSize
-        local unit = math.clamp(math.min(view.X / 1280, view.Y / 720), 0.55, 1.15)
+        local unit = animationUnit(view, autoDPI)
         local size = 370 * unit
         local flyTime = 3
         local flight = planIntro(view, flyTime)
@@ -1175,7 +1197,7 @@ function KeyUI.new(options)
         hero.Visible = false
         dim.BackgroundTransparency = 1
         local view = gui.AbsoluteSize
-        local unit = math.clamp(math.min(view.X / 1280, view.Y / 720), 0.55, 1.15)
+        local unit = animationUnit(view, autoDPI)
         local centre = view / 2
         local size = 330 * unit
         local radius = math.min(view.X * 0.3, view.Y * 0.3, 260 * unit)
@@ -1213,7 +1235,7 @@ function KeyUI.new(options)
         end
 
         local captionStroke = caption:FindFirstChildOfClass("UIStroke")
-        caption.TextSize = math.clamp(math.floor(radius * 0.16), 18, 34)
+        caption.TextSize = math.clamp(math.floor(radius * 0.16), 18, 34 * math.max(unit / 1.15, 1))
         local endX, endY = flight.At(flyTime)
         local glint = {}
         for index = 1, 2 do
@@ -1346,7 +1368,7 @@ function KeyUI.new(options)
         end
         -- From here on the feather runs OnSuccess, also if the window is gone.
         local function drop(x, y, pushX, pushY, unit)
-            dropFeather(host, fallArt, x, y, pushX, pushY, unit, deliver)
+            dropFeather(host, autoDPI, fallArt, x, y, pushX, pushY, unit, deliver)
             dropped = true
         end
         local function complete()

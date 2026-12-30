@@ -13,6 +13,7 @@ local Window = Library:CreateFeatherHubWindow({
         FolderName = "FeatherHubExample",
     },
     ToggleButton = { Platform = "Both" },
+    AutoDPI = true, -- the default: sizes everything to the player's screen
     OnUnload = function() running = false end, -- the power button, or Unload on the Test tab
     Loading = { Steps = { "Preparing interface", "Loading icons", "Almost there" } },
     Backdrop = { Weather = "Feathers", Mode = "UI" }, -- the default; Settings > Menu changes it
@@ -21,6 +22,7 @@ local Window = Library:CreateFeatherHubWindow({
         Features = { "Every control", "Built-in self-test", "Configs and themes" },
         Pages = {
             { Name = "Changelog", Icon = "scroll-text", Entries = {
+                { Title = "Auto DPI", Changes = { "The hub, loading screen, island, notifications and floating button grow with 1440p and 4K screens and big tablets", "The key window, pigeon and feather follow the same size", "Turn it off in Settings with Auto DPI" } },
                 { Title = "Phones", Changes = { "Bigger text: the window fits the screen by size instead of shrinking everything", "The floating button no longer covers the sidebar" } },
                 { Title = "Loading screen", Changes = { "See-through, so the game shows behind it", "Power button in the header unloads the hub", "Logo and feather fill up with a percentage", "Scripts can drive the progress themselves", "Replay it from the Test tab" } },
                 { Title = "Look", Changes = { "Falling feathers with depth and wind", "Panels turn to glass so you can see them", "Sidebar has its own colour" } },
@@ -188,6 +190,17 @@ local function selfTest()
         Window:SetWeather(weather)
         Window:SetWeatherMode(mode)
         return set
+    end)
+
+    check("auto dpi", function()
+        local factor = Library._adaptiveFactor
+        local before = Window:GetAutoDPI()
+        Window:SetAutoDPI(false)
+        local off = not Window:GetAutoDPI() and Window:_dpi() == 1
+        Window:SetAutoDPI(true)
+        local on = Window:_dpi() == math.max(factor(Window.Gui.AbsoluteSize), 1)
+        Window:SetAutoDPI(before)
+        return off and on and factor(Vector2.new(740, 390)) <= 1
     end)
 
     if type(writefile) == "function" and type(readfile) == "function" then
