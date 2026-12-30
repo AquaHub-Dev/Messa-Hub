@@ -42,7 +42,10 @@ local Shared = Storage:WaitForChild("Shared")
 local function module(name) return require(Shared:WaitForChild(name)) end
 local ScopeReach, Eggs, Herd, AfkStation = module("ScopeReach"), module("Eggs"), module("Herd"), module("AfkStation")
 local AnimalIndex, GunShop, Farm, Clock = module("AnimalIndex"), module("GunShop"), module("Farm"), module("Clock")
-local Luck, ChristmasPass, PetInfo, GameConfig = module("Luck"), module("ChristmasPass"), module("Pets"), module("Config")
+local Luck, PetInfo, GameConfig = module("Luck"), module("Pets"), module("Config")
+-- Event modules are missing from servers where the event is not running (PlaceVersion 1181 has none of them).
+local ChristmasPass = Shared:FindFirstChild("ChristmasPass") and module("ChristmasPass")
+or { open = function() return false end, tier = function() return 0 end, TierXP = 1, Tiers = 0, Shop = {} }
 local AdminBoosts, Weather = module("AdminBoosts"), module("Weather")
 local HatchEggs, Quests = module("HatchEggs"), module("Quests")
 local setRights = setthreadidentity or setidentity or (syn and syn.set_thread_identity)
@@ -1199,8 +1202,15 @@ end
 local Chest -- filled in below; Sleigh.step asks it before joining
 local Sleigh = { Mode = "idle", Shots = 0, NextJoin = 0, Bullet = 0 }
 do
-local home = Shared:WaitForChild("Events"):WaitForChild("SleighRun")
-local Flow, Plan, Course = require(home:WaitForChild("Flow")), require(home:WaitForChild("GamesPlan")), require(home:WaitForChild("Config"))
+local events = Shared:FindFirstChild("Events")
+local home = events and events:FindFirstChild("SleighRun")
+local Flow, Plan, Course
+if home then
+Flow, Plan, Course = require(home:WaitForChild("Flow")), require(home:WaitForChild("GamesPlan")), require(home:WaitForChild("Config"))
+else
+Flow = { portal = function() return false end, clock = function() return "?" end }
+Plan, Course = {}, { Games = { Games = {} } }
+end
 regain()
 local Games = Course.Games
 local Easy = { SledHalfWidth = -1000, CaneReach = 60, CaneAbove = 200, CaneBelow = 200 }
@@ -1458,7 +1468,9 @@ return fire("ShotTarget", part, point)
 end
 local Presents = { Skip = setmetatable({}, { __mode = "k" }) }
 do
-local GiftPool = require(Shared:WaitForChild("Events"):WaitForChild("Santa"):WaitForChild("GiftPool"))
+local events = Shared:FindFirstChild("Events")
+local santa = events and events:FindFirstChild("Santa")
+local GiftPool = santa and require(santa:WaitForChild("GiftPool")) or { Rows = {} }
 regain()
 Presents.Rows = GiftPool.Rows
 function Presents.find()
