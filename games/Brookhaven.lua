@@ -627,7 +627,7 @@ local function groundAhead(distance)
     return workspace:Raycast(from, Vector3.yAxis * -30, rules)
 end
 
-local function moveDirection(humanoid)
+local function moveDirection(humanoid, upKey, downKey)
     if UserInputService:GetFocusedTextBox() then
         return Vector3.zero
     end
@@ -640,7 +640,7 @@ local function moveDirection(humanoid)
     if direction.Magnitude == 0 then
         direction = tiltToCamera(humanoid.MoveDirection, camera)
     end
-    direction += Vector3.yAxis * (held(Enum.KeyCode.Space) - held(Enum.KeyCode.LeftShift))
+    direction += Vector3.yAxis * (held(upKey or Enum.KeyCode.Space) - held(downKey or Enum.KeyCode.LeftShift))
     return direction.Magnitude > 0 and direction.Unit or direction
 end
 
@@ -1867,7 +1867,7 @@ do
     local BoostKey = Drive:CreateKeybind({ Name = "Boost key", CurrentKeybind = "LeftShift", Flag = "CarBoostKey" })
     Drive:CreateSlider({ Name = "Boost power", Flag = "CarBoostPower", Range = { 10, 150 }, Increment = 5, CurrentValue = 40, DependsOn = "CarBoost" })
     Drive:CreateSlider({ Name = "Boost top speed", Flag = "CarBoostTop", Range = { 40, 200 }, Increment = 5, CurrentValue = 100, DependsOn = "CarBoost" })
-    Drive:CreateToggle({ Name = "Fly", Flag = "CarFly", Desc = "Same keys as player fly. Pauses while someone rides with you" })
+    Drive:CreateToggle({ Name = "Fly", Flag = "CarFly", Desc = "WASD to steer, E up, Q down (Space gets you out of the seat). Pauses with riders" })
     Drive:CreateSlider({ Name = "Fly speed", Flag = "CarFlySpeed", Range = { 10, 150 }, Increment = 5, CurrentValue = 60, DependsOn = "CarFly" })
 
     local seats, seatsOf = {}, nil
@@ -1921,7 +1921,7 @@ do
                 turn.P = 3e4
                 turn.Parent = base
             end
-            push.Velocity = moveDirection(humanoid) * flag("CarFlySpeed")
+            push.Velocity = moveDirection(humanoid, Enum.KeyCode.E, Enum.KeyCode.Q) * flag("CarFlySpeed")
             -- The assembly's root part need not face the way the seat does.
             turn.CFrame = workspace.CurrentCamera.CFrame.Rotation * (seat.CFrame:ToObjectSpace(base.CFrame)).Rotation
             return
