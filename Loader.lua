@@ -6,7 +6,9 @@ local CONFIG = {
     DiscordLink = nil, -- text; the Discord button shows once this is set
 
     -- PlaceId -> file in this repo. Every other game gets Hub.lua.
-    Games = {},
+    Games = {
+        [4924922222] = "games/Brookhaven.lua", -- Brookhaven RP
+    },
 }
 
 local BASE = "https://raw.githubusercontent.com/AquaHub-Dev/Messa-Hub/main/"
