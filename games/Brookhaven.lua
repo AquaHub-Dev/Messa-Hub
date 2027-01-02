@@ -1899,6 +1899,7 @@ do
     end
     onUnload(stopCarFly)
 
+    local boostSpeed
     connect(RunService.Heartbeat, function(step)
         if not flag("CarFly") and not flag("CarBoost") then
             stopCarFly()
@@ -1934,8 +1935,15 @@ do
                 held = humanoid.MoveDirection.Magnitude > 0.1
             end
             local forward = seat.CFrame.LookVector
-            if held and base.AssemblyLinearVelocity:Dot(forward) < flag("CarBoostTop") then
-                base.AssemblyLinearVelocity += forward * flag("CarBoostPower") * step
+            local speed = base.AssemblyLinearVelocity:Dot(forward)
+            if held then
+                -- The car's own motor undoes small nudges, so hold a target speed; the +20 cap stops it ramping against a wall.
+                boostSpeed = math.min(math.max(boostSpeed or speed, speed) + flag("CarBoostPower") * step, flag("CarBoostTop"), speed + 20)
+                if speed < boostSpeed then
+                    base.AssemblyLinearVelocity += forward * (boostSpeed - speed)
+                end
+            else
+                boostSpeed = nil
             end
         end
     end)
